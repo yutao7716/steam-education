@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ロボット めいれいブロック</title>
+<meta name="claude:search" content="小学生向けのプログラミング迷路。まえへ、みぎ、ひだり、くりかえし、もし、わざの絵ブロックを並べ、ロボットをゴールまで動かす。電池集め、4ランク16ステージとバッジ、2人ぶんの記録、自分で迷路を作るモードつき。青い宇宙基地のような見た目の命令ブロックパズル、STEAM教材。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#2b6fd6;--dk:#17468f;--ink:#12264a;--card:#f7fbff;--sun:#ffd23f;--red:#e2382b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:#fff;font:500 17px/1.45 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow-x:clip}
+button{font:inherit;font-weight:800;color:inherit;border:0;cursor:pointer;min-height:48px;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{min-height:100%;max-width:1240px;margin:auto;padding:10px 16px 14px;display:flex;flex-direction:column;gap:9px}
+header,.now{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.1;margin:0;font-weight:800;flex:1 1 auto}
+#who,#dots{display:flex;gap:8px}
+#who button,#open{border-radius:24px;padding:0 16px;background:var(--dk)}#who button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#open{background:var(--sun);color:var(--ink)}
+#dots button{width:48px;padding:0;border-radius:50%;background:var(--dk);font-size:20px}
+#dots button.done{background:var(--sun);color:var(--ink)}#dots button[aria-pressed=true]{box-shadow:0 0 0 4px #fff}
+#goal{margin:0;font-weight:800;font-size:19px;flex:1 1 300px}#goal small{display:block;font-weight:500;font-size:16px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>ロボット めいれいブロック</h1><div id="who" role="group" aria-label="あそぶ ひと"></div><button id="open">ステージを えらぶ</button></header>
+<div class="now"><p id="goal"></p><div id="dots" role="group" aria-label="この ランクの ステージ"></div></div>
+<style>
+.play{flex:1 1 auto;display:grid;gap:12px;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);min-height:330px}
+#map{background:#0f2f66;border-radius:22px;padding:8px;display:grid;box-shadow:0 6px 0 var(--dk);min-height:300px;position:relative}
+#board{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px)}
+#bot{transition:transform .34s ease-in-out}#bot.fast{transition-duration:.13s}#bot.hole{transition:transform .5s ease-in,opacity .5s}
+.code{background:var(--card);color:var(--ink);border-radius:22px;display:flex;flex-direction:column;box-shadow:0 6px 0 var(--dk);overflow:hidden}
+#prog{flex:1 1 150px;overflow-y:auto;padding:10px 12px;min-height:150px}
+.lane+.lane{margin-top:10px}
+.lane h3{margin:0 0 4px;font-size:16px;font-weight:800;display:flex;justify-content:space-between}
+.list{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:54px}
+.chip{display:grid;justify-items:center;align-content:center;width:58px;height:54px;min-height:0;padding:2px;border-radius:13px;color:#fff;font-size:13px;line-height:1.1;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.chip svg{width:28px;height:28px}
+.k-f{background:#1f9e6e}.k-r{background:#d9680f}.k-l{background:#b0399a}.k-w{background:#c42a4b}.k-rep,.k-till{background:#6b46c1}.k-if{background:#0c7f93}
+.box{border-radius:15px;padding:5px;color:#fff;max-width:100%}.box>.head{display:flex;align-items:center;gap:5px;font-weight:800;font-size:15px;flex-wrap:wrap}
+.head button{background:rgba(255,255,255,.24);border-radius:11px;min-height:44px;min-width:44px;padding:0 9px;font-size:15px}
+.box .list{background:rgba(255,255,255,.27);border-radius:12px;padding:5px;margin-top:4px;min-width:74px}
+.box small{display:block;font-weight:800;font-size:13px;margin-top:4px}
+.sel{outline:4px solid var(--sun);outline-offset:1px}.hot{outline:4px solid var(--red);outline-offset:1px}
+.slot{width:26px;height:50px;min-height:0;padding:0;border-radius:10px;background:transparent;border:3px dashed #94a9cb;color:#5a6f92;font-size:18px;line-height:1}
+.box .slot{border-color:#fff;color:#fff}
+.slot.on{background:var(--sun);border-style:solid;border-color:#c79300;color:var(--ink);width:40px}
+#pal{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;background:#dbe7f8}
+#pal .chip{width:auto;flex:1 1 72px;max-width:96px;height:62px;font-size:13px;letter-spacing:-.03em;white-space:nowrap}
+.edit{display:flex;gap:6px;padding:0 10px 9px;background:#dbe7f8}.edit button{flex:1 1 0;background:#fff;border-radius:13px;min-height:44px;padding:0 4px;font-size:16px}
+@media(max-width:700px),(max-width:900px) and (orientation:portrait){.play{grid-template-columns:minmax(0,1fr)}#map{min-height:max(250px,34vh)}}
+#say{border-radius:18px;padding:9px 18px;background:var(--dk);min-height:68px;display:grid;align-content:center;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;margin-top:4px}
+#say b{font-size:20px;line-height:1.3;font-weight:800}#say b,#say span{grid-column:1}#say.on{background:var(--sun);color:var(--ink)}
+#next{grid-column:2;grid-row:1/3;align-self:center;border-radius:16px;padding:0 22px;background:var(--ink);color:#fff}#next[hidden]{display:none}
+.tools{display:flex;flex-wrap:wrap;gap:10px}.tools button{flex:1 1 120px;border-radius:16px;background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--dk)}
+.tools #run{flex:2 1 190px;background:var(--red);color:#fff;font-size:21px}
+</style>
+<div class="play"><div id="map"><svg id="board" role="group" aria-label="めいろ"></svg></div>
+<div class="code"><div id="prog"></div><div id="pal" role="group" aria-label="めいれいブロック"></div><div class="edit"><button id="mvl">← ずらす</button><button id="mvr">ずらす →</button><button id="del">けす</button><button id="undo">もどす</button></div></div></div>
+<div id="say" role="status"><b></b><span></span><button id="next" hidden>つぎへ</button></div>
+<div class="tools"><button id="run">スタート</button><button id="step">1つずつ</button><button id="speed"></button><button id="clear">はじめから</button></div>
+</main>
+<style>
+dialog{border:0;padding:0;margin:auto;width:min(700px,calc(100% - 24px));max-height:calc(100% - 24px);border-radius:24px;background:var(--card);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(8,22,50,.72)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 8px}h2{margin:0;font-size:26px;line-height:1.2;font-weight:800}
+.x{border-radius:16px;padding:0 18px;background:var(--red);color:#fff}
+.rank{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:6px 14px;padding:10px 20px;border-top:2px solid #d3e0f3}
+.rank>svg{width:64px}.rank b{display:block;font-weight:800;font-size:18px;line-height:1.3}.rank small{font-size:15px}
+.rank div{display:flex;gap:8px}.rank button{width:52px;height:52px;padding:0;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 3px var(--bg);font-size:20px}.rank button.done{background:var(--sun);box-shadow:none}
+.free{padding:12px 20px 20px;border-top:2px solid #d3e0f3}.free button{width:100%;border-radius:16px;background:var(--ink);color:#fff}
+#up{text-align:center;padding:24px}#up svg{width:min(210px,60vw)}#up p{margin:8px 0 18px}
+@media(max-width:560px){.rank{grid-template-columns:52px minmax(0,1fr)}.rank>svg{width:52px}.rank div{grid-column:1/3}}
+</style>
+<dialog id="mapd" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="16">じゆうに つくる</button></div></dialog>
+<dialog id="up" aria-label="ランククリア"><div id="medal"></div><h2 id="uph"></h2><p id="upp"></p><button class="x" id="upok">つぎへ すすむ</button></dialog>
+<script src="sim.js"></script>
+<script>
+{
+const {ST,world,run,won,count,DX,DY}=Robo,$=i=>document.getElementById(i),KEY='robo-meirei-v1',FREE=16;
+const NAME={f:'まえへ',r:'みぎ',l:'ひだり',w:'わざ',rep:'くりかえし',till:'ゴールまで',if:'もし'},COND={f:'まえ',r:'みぎ',l:'ひだり'};
+const S='fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"';
+const ICON={f:`<path ${S} d="M16 27V6M7 14L16 5L25 14"/>`,r:`<path ${S} d="M7 27V17a7 7 0 0 1 7-7H26M19 3L26 10L19 17"/>`,l:`<path ${S} d="M25 27V17a7 7 0 0 0-7-7H6M13 3L6 10L13 17"/>`,w:'<path fill="#ffd23f" d="M16 2L20 12L30 12.500L22 19L25 29L16 23L7 29L10 19L2 12.500L12 12z"/>',
+ rep:`<path ${S} d="M26 13A11 11 0 1 0 27 19M27 5V13H19"/>`,till:`<path ${S} d="M8 29V4H25L20 10L25 16H8"/>`,if:`<path ${S} d="M16 29V19M16 19L6 8M16 19L26 8M6 15V8H13M26 15V8H19"/>`};
+const ic=k=>`<svg viewBox="0 0 32 32" aria-hidden="true">${ICON[k]}</svg>`;
+const RANKS=[['うごかし みならい','じゅんばんに めいれいする','#1f9e6e'],['くりかえし めいじん','おなじ うごきを みつける','#6b46c1'],['もしも はかせ','ロボットが じぶんで えらぶ','#0c7f93'],['わざの マスター','まとめて なまえを つける','#c42a4b']];
+const fresh=()=>({m:0,done:[],progs:{},map:null}),blank=()=>({main:[],waza:[]});
+let A={v:1,p:0,fast:false,players:[fresh(),fresh()]},P=A.players[0],G=blank(),cur={in:'main',i:0},sel=0,hist=[],nid=1,live=null,timer=0,W;
+const free=i=>i==FREE||i==0||P.done.includes(i)||P.done.includes(i-1),rankOf=i=>i/4|0,has=r=>[0,1,2,3].every(k=>P.done.includes(r*4+k));
+const st=()=>ST[P.m],mapOf=()=>P.m==FREE?(P.map||st().m):st().m;
+const save=()=>{P.progs[P.m]=G;try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
+/* プログラムの 木を たどる。場所は 'main' 'waza' '12b'(もし・くりかえしの なか) '12e'(ちがうとき) */
+function*walk(L,key){yield[L,key];for(const q of L){if(q.b)yield*walk(q.b,q.id+'b');if(q.e)yield*walk(q.e,q.id+'e')}}
+const lists=()=>new Map([...walk(G.main,'main'),...walk(G.waza,'waza')].map(([l,k])=>[k,l]));
+const locate=id=>{for(const[k,l]of lists()){const i=l.findIndex(q=>q.id==id);if(i>=0)return{k,l,i,q:l[i]}}};
+const used=()=>count(G.main)+count(G.waza);
+const inWaza=key=>{for(const[,k]of walk(G.waza,'waza'))if(k==key)return true;return false};
+
+function chipOf(q){const s=q.id==sel?' sel':'',h=live?.hot==q.id?' hot':'';
+ if(!q.b)return`<button class="chip k-${q.k}${s}${h}" data-q="${q.id}">${ic(q.k)}${NAME[q.k]}</button>`;
+ const head=q.k=='rep'?`<button data-q="${q.id}">くりかえし</button><button data-n="-1" data-id="${q.id}" aria-label="かいすうを へらす">−</button><span>${q.n}かい</span><button data-n="1" data-id="${q.id}" aria-label="かいすうを ふやす">＋</button>`
+  :q.k=='till'?`<button data-q="${q.id}">ゴールまで くりかえす</button>`:`<button data-q="${q.id}">もし</button><button data-c="${q.id}" aria-label="しらべる むきを かえる">${COND[q.c]} ⇄</button><span>に みちが あれば</span>`;
+ return`<div class="box k-${q.k}${s}${h}"><div class="head">${head}</div>${listOf(q.b,q.id+'b')}${q.e?`<small>なければ</small>${listOf(q.e,q.id+'e')}`:''}</div>`}
+function listOf(L,key){const sl=i=>{const on=cur.in==key&&cur.i==i;return on||i==L.length?`<button class="slot${on?' on':''}" data-in="${key}" data-i="${i}" aria-label="${on?'つぎは ここに はいる':'ここに いれる'}">＋</button>`:''};
+ return`<div class="list">${L.map((q,i)=>sl(i)+chipOf(q)).join('')}${sl(L.length)}</div>`}
+function code(){const t=st(),max=t.max,n=used(),hasW=t.p.includes('w');
+ $('prog').innerHTML=`<section class="lane"><h3><span>めいれい</span><span>ブロック ${n} / ${max}</span></h3>${listOf(G.main,'main')}</section>`+(hasW?`<section class="lane"><h3><span>わざの なかみ</span></h3>${listOf(G.waza,'waza')}</section>`:'');
+ $('pal').innerHTML=[...t.p].map(k=>`<button class="chip k-${k}" data-k="${k}" ${live||n>=max||(k=='w'&&inWaza(cur.in))?'disabled':''}>${ic(k)}${NAME[k]}</button>`).join('');
+ const w=sel&&locate(sel);$('mvl').disabled=!!live||!w||w.i==0;$('mvr').disabled=!!live||!w||w.i==w.l.length-1;$('del').disabled=!!live||!w;$('undo').disabled=!!live||!hist.length;
+ $('clear').disabled=!!live&&!live.stop;$('run').textContent=live?(live.stop?'もういちど':'とめる'):'スタート';$('step').disabled=!!live&&(!live.step||live.stop);$('speed').textContent=A.fast?'はやさ：はやい':'はやさ：ふつう';
+ $('prog').querySelector('.hot,.sel,.slot.on')?.scrollIntoView({block:'nearest'})}
+
+/* めいろ */
+const BOT='<ellipse cy="4" rx="34" ry="33" fill="#0b2450" opacity=".35"/><rect x="-36" y="-26" width="13" height="52" rx="6" fill="#12264a"/><rect x="23" y="-26" width="13" height="52" rx="6" fill="#12264a"/><rect x="-27" y="-30" width="54" height="60" rx="18" fill="#ffd23f"/><path d="M-27 6h54v6a18 18 0 0 1-18 18H-9a18 18 0 0 1-18-18z" fill="#e0a800"/><rect x="-20" y="-24" width="40" height="22" rx="10" fill="#12264a"/><circle cx="-9" cy="-13" r="5.500" fill="#6ff0ff"/><circle cx="9" cy="-13" r="5.500" fill="#6ff0ff"/><path d="M0 -46L9 -34H-9z" fill="#e2382b"/><circle cy="14" r="6" fill="#e2382b"/>';
+const BATT='<g><rect x="-13" y="-22" width="26" height="46" rx="6" fill="#12264a"/><rect x="-6" y="-29" width="12" height="8" rx="3" fill="#8b9bb5"/><rect x="-13" y="-22" width="26" height="19" rx="6" fill="#2fd07f"/><path d="M0 -18v11M-5.500 -12.500h11" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/></g>';
+const pose=()=>{const e=$('bot');if(e){e.setAttribute('style',`transform:translate(${W.x*100+50}px,${W.y*100+50}px) rotate(${W.a}deg)${W.dead?' scale(0)':''}${W.dead?';opacity:0':''}`);e.setAttribute('class',(A.fast?'fast':'')+(W.dead?' hole':''))}};
+function board(){const m=W.m,w=m[0].length,h=m.length;let s='';
+ $('board').setAttribute('viewBox',`-6 -6 ${w*100+12} ${h*100+18}`);
+ m.forEach((r,y)=>r.forEach((c,x)=>{const X=x*100,Y=y*100,ed=P.m==FREE&&c!='S'&&c!='G',tag=ed?` data-x="${x}" data-y="${y}" role="button" tabindex="0" aria-label="${y+1}だんめ ${x+1}れつめ ${c=='#'?'あな':c=='b'?'でんち':'みち'}"`:'';
+  if(c=='#'){s+=`<g${tag} ${ed?'style="cursor:pointer"':''}><rect x="${X+4}" y="${Y+4}" width="92" height="92" rx="16" fill="#143a7a"/>${(x*7+y*5)%4==0?`<circle cx="${X+30+(x*13)%40}" cy="${Y+34+(y*17)%36}" r="4" fill="#7fa8e8"/>`:''}</g>`;return}
+  s+=`<g${tag} ${ed?'style="cursor:pointer"':''}><rect x="${X+3}" y="${Y+9}" width="94" height="94" rx="14" fill="#7fa3d6"/><rect x="${X+3}" y="${Y+3}" width="94" height="92" rx="14" fill="${(x+y)%2?'#eaf2fd':'#d8e6fa'}"/>${c=='S'?`<circle cx="${X+50}" cy="${Y+50}" r="38" fill="none" stroke="#2b6fd6" stroke-width="5" stroke-dasharray="9 9"/>`:''}${c=='G'?`<path d="M${X+34} ${Y+86}V${Y+14}" stroke="#12264a" stroke-width="7" stroke-linecap="round"/><path d="M${X+37} ${Y+16}H${X+84}L${X+72} ${Y+33}L${X+84} ${Y+50}H${X+37}z" fill="#e2382b"/>`:''}${c=='b'?`<g id="b${x}_${y}" transform="translate(${X+50} ${Y+50})">${BATT}</g>`:''}</g>`}));
+ $('board').innerHTML=s+`<g id="bot">${BOT}</g>`;for(const e of m.flatMap((r,y)=>r.map((c,x)=>c=='b'&&!W.bat.has(x+','+y)&&`b${x}_${y}`)).filter(Boolean))$(e)?.remove();pose()}
+function reset(){W=world(st(),mapOf());W.a=W.d*90+90;board()}
+const medal=(i,on)=>`<svg viewBox="0 0 100 100" role="img" aria-label="${on?'バッジ':'まだ もらっていない バッジ'}">${on?`<path d="M30 55L20 96L36 88L46 98L50 62zM70 55L80 96L64 88L54 98L50 62z" fill="#e2382b"/><circle cx="50" cy="42" r="38" fill="${RANKS[i][2]}"/><circle cx="50" cy="42" r="30" fill="#dbe7f8"/><g transform="translate(50 45) scale(.6)">${BOT}</g>`:'<circle cx="50" cy="46" r="36" fill="none" stroke="#a9bfdf" stroke-width="5" stroke-dasharray="9 8"/>'}</svg>`;
+function head(){const m=P.m,k=rankOf(m),btn=i=>`<button data-m="${i}" class="${P.done.includes(i)?'done':''}" aria-pressed="${i==m}" ${free(i)?'':'disabled'} aria-label="ステージ${i+1}${P.done.includes(i)?' クリア':free(i)?'':' まだ ひらいていない'}">${i+1}</button>`;
+ $('dots').innerHTML=m<FREE?[0,1,2,3].map(i=>btn(k*4+i)).join(''):'';$('goal').innerHTML=(m<FREE?`ランク${k+1}　ステージ${m+1}　`:'')+`${st().t}<small>${st().h}</small>`;
+ $('who').innerHTML=[0,1].map(i=>`<button data-p="${i}" aria-pressed="${i==A.p}">${i+1}ばんさん</button>`).join('');
+ $('ranks').innerHTML=RANKS.map((r,i)=>`<section class="rank">${medal(i,has(i))}<span><b>ランク${i+1}　${r[0]}</b><small>${r[1]}</small></span><div>${[0,1,2,3].map(j=>btn(i*4+j)).join('')}</div></section>`).join('')}
+function speak(c,t,d,n=false){$('say').className=c;$('say').children[0].textContent=t;$('say').children[1].textContent=d;$('next').hidden=!n}
+const intro=()=>speak('','めいれいを ならべて、スタート！','ブロックを タッチすると、きいろい「＋」の ところに はいるよ。');
+function change(f){if(live)stop();hist.push(JSON.stringify([G,cur,sel]));if(hist.length>80)hist.shift();f();save();code()}
+function go(m){stop(true);P.m=m;G=P.progs[m]||blank();nid=1+Math.max(0,...[...lists().values()].flat().map(q=>q.id));cur={in:'main',i:G.main.length};sel=0;hist=[];head();reset();code();P.done.includes(m)?speak('on',`ステージ${m+1} クリアずみ`,st().l,true):intro();save()}
+
+/* うごかす */
+function stop(quiet){clearTimeout(timer);if(!live)return;live=null;if(!quiet){reset();code()}}
+function begin(step){sel=0;reset();live={it:run(W,G),step,hot:0};speak('',step?'「1つずつ」を おすと すすむよ':'めいれい じっこうちゅう…','いま うごいている ブロックが あかく ひかるよ。')}
+function tick(){if(!live||live.stop)return;const{value:e,done}=live.it.next();
+ if(done){const w=won(W);live.stop=true;live.hot=w?0:live.hot;code();return finish(w?'win':'short')}
+ live.hot=e.id;if(e.ev=='turn')W.a+=e.t*90;if(e.ev=='hole'){W.x+=DX[W.d];W.y+=DY[W.d];W.dead=true}pose();if(e.got)$(`b${W.x}_${W.y}`)?.remove();code();
+ if(e.ev=='hole'||e.ev=='long'){live.stop=true;code();return finish(e.ev)}
+ if(!live.step)timer=setTimeout(tick,(e.ev=='look'?.55:1)*(A.fast?150:430))}
+function finish(r){const m=P.m;
+ if(r=='win'){const first=m<FREE&&!P.done.includes(m);if(first)P.done.push(m);save();head();speak('on',m<FREE?`ステージ${m+1} クリア！`:'じぶんの めいろを クリア！',st().l,m<FREE);if(first&&has(rankOf(m)))rankUp(rankOf(m));return}
+ if(r=='hole')return speak('','おっと！ みちが ないよ','あかい ブロックの ところで おちちゃった。その てまえを なおしてみよう。');
+ if(r=='long')return speak('','ぐるぐる とまらないよ','ずっと くりかえして、ゴールに つかないみたい。くりかえしの なかを みなおそう。');
+ if(!G.main.length)return speak('','めいれいが まだ ないよ','したの ブロックを タッチして ならべてみよう。');
+ W.bat.size&&(!W.hasG||Robo.atGoal(W))?speak('','でんちが のこっているよ',`あと ${W.bat.size}こ ひろってから ゴールしよう。`):speak('','もう すこし！','めいれいが おわったけど、まだ とちゅうだよ。つづきを たしてみよう。')}
+function rankUp(k){$('medal').innerHTML=medal(k,true);$('uph').textContent=`ランク${k+1} クリア！`;$('upp').textContent=`「${RANKS[k][0]}」の バッジを てにいれた！`;$('up').showModal()}
+const next=()=>{$('up').close();go(P.m<FREE-1?P.m+1:FREE)};
+
+/* そうさ */
+$('pal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.dataset.k;change(()=>{const q={id:nid++,k};if(k=='rep')Object.assign(q,{n:3,b:[]});if(k=='till')q.b=[];if(k=='if')Object.assign(q,{c:'f',b:[],e:[]});
+ const L=lists().get(cur.in)||G.main;L.splice(cur.i,0,q);sel=q.id;cur=q.b?{in:q.id+'b',i:0}:{in:cur.in,i:cur.i+1}})});
+$('prog').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(live)stop();const d=b.dataset;
+ if(d.in){cur={in:d.in,i:+d.i};sel=0;code()}
+ else if(d.n)change(()=>{const q=locate(d.id).q;q.n=Math.max(2,Math.min(9,q.n+ +d.n));sel=q.id});
+ else if(d.c)change(()=>{const q=locate(d.c).q;q.c={f:'r',r:'l',l:'f'}[q.c];sel=q.id});
+ else if(d.q){const w=locate(d.q);sel=w.q.id;cur={in:w.k,i:w.i+1};code()}});
+const shift=n=>change(()=>{const w=locate(sel);w.l.splice(w.i,1);w.l.splice(w.i+n,0,w.q);cur={in:w.k,i:w.i+n+1}});
+$('mvl').onclick=()=>shift(-1);$('mvr').onclick=()=>shift(1);
+$('del').onclick=()=>change(()=>{const w=locate(sel);w.l.splice(w.i,1);cur={in:w.k,i:w.i};sel=w.l[w.i-1]?.id||0});
+$('undo').onclick=()=>{[G,cur,sel]=JSON.parse(hist.pop());save();code()};
+$('clear').onclick=()=>{if(live)stop();change(()=>{G=blank();cur={in:'main',i:0};sel=0});intro()};
+$('run').onclick=()=>{if(live&&!live.stop){stop();intro();return}stop(true);begin(false);code();timer=setTimeout(tick,250)};
+$('step').onclick=()=>{if(!live)begin(true);tick()};
+$('speed').onclick=()=>{A.fast=!A.fast;save();code()};
+const paint=g=>{stop(true);const x=+g.dataset.x,y=+g.dataset.y,m=mapOf().map(r=>[...r]);m[y][x]={'#':'.','.':'b',b:'#'}[m[y][x]];P.map=m.map(r=>r.join(''));reset();code();intro();save();return[x,y]};
+$('board').addEventListener('click',e=>{const g=e.target.closest('[data-x]');if(g)paint(g)});
+$('board').addEventListener('keydown',e=>{const g=e.target.closest('[data-x]');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();const[x,y]=paint(g);$('board').querySelector(`[data-x="${x}"][data-y="${y}"]`)?.focus()}});
+const pick=e=>{const b=e.target.closest('[data-m]');if(b){$('mapd').close();go(+b.dataset.m)}};
+$('dots').addEventListener('click',pick);$('mapd').addEventListener('click',pick);$('open').onclick=()=>$('mapd').showModal();$('shut').onclick=()=>$('mapd').close();$('next').onclick=$('upok').onclick=next;
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){A.p=+b.dataset.p;P=A.players[A.p];go(P.m)}});
+const boot=d=>{let g=d?.players?d:null;if(!g)try{g=JSON.parse(localStorage.getItem(KEY))}catch{}if(g?.players?.length==2)A=g;P=A.players[A.p];go(P.m)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>A);hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>

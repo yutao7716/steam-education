@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ひかる かいろブロック</title>
+<meta name="claude:search" content="小学生向けの電気回路あそび。電池、どうせん、豆電球、スイッチのブロックをマス目に並べ、つながると豆電球が光る。ショートすると警告が出る。5ランク20ステージを順にクリアしてバッジを集める。2人ぶんの記録と、自由に作るモードつき。赤いおもちゃ箱のような見た目の、タッチ操作の回路シミュレーター、STEAM教材。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{color-scheme:dark;--red:#c4301e;--deep:#8f1e11;--board:#17333b;--cell:#21454f;--block:#fff6e6;--ink:#2a1a14;--light:#ffd93b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--red);color:#fff;font:500 17px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow-x:clip}
+button{font:inherit;font-weight:800;color:inherit;border:0;cursor:pointer;min-height:48px;touch-action:manipulation}
+button:focus-visible,svg [tabindex]:focus-visible{outline:4px solid #fff;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{min-height:100%;max-width:1240px;margin:auto;padding:14px 16px 18px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-content:center}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.1;margin:0;font-weight:800;flex:1 1 auto}
+#missions,#who{display:flex;gap:8px}
+#missions button{width:48px;padding:0;border-radius:50%;background:var(--deep);font-size:20px}
+#missions button.done{background:var(--light);color:var(--ink)}
+#missions button[aria-pressed=true]{box-shadow:0 0 0 4px #fff}
+#who button,#open{border-radius:24px;padding:0 16px;background:var(--deep)}
+#who button[aria-pressed=true]{background:#fff;color:var(--deep)}
+#open{background:var(--block);color:var(--ink)}
+.now{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+#goal{margin:0;font-weight:800;font-size:19px;flex:1 1 300px}
+#goal small{display:block;font-weight:500;font-size:16px}
+</style>
+<main>
+<header>
+  <h1>ひかる かいろブロック</h1>
+  <div id="who" role="group" aria-label="あそぶ ひと"></div>
+  <button id="open">ステージを えらぶ</button>
+</header>
+<div class="now"><p id="goal"></p><div id="missions" role="group" aria-label="この ランクの ステージ"></div></div>
+<style>
+.play{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 132px;width:100%;max-width:calc((100vh - 345px)*1.4 + 144px);min-width:min(100%,560px);margin:auto}
+.case{align-self:start;background:var(--board);border-radius:22px;padding:10px;box-shadow:inset 0 0 0 4px var(--deep),0 8px 0 var(--deep)}
+#board{display:block;width:100%;aspect-ratio:7/5;touch-action:none;overflow:visible}
+#tray{display:grid;gap:10px;align-content:space-between}
+#tray button{background:var(--deep);border-radius:18px;padding:8px 4px 6px;touch-action:none;display:grid;justify-items:center;font-size:15px;line-height:1.3}
+#tray button[aria-pressed=true]{background:#fff;color:var(--deep)}
+#tray.many button{padding:4px 4px 2px}#tray.many svg{width:min(56px,100%)}#tray svg{width:min(74px,100%);aspect-ratio:1;pointer-events:none}
+@media(max-width:640px){.play{grid-template-columns:minmax(0,1fr)}#tray{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}.play{min-width:0;max-width:none}#tray button{font-size:13px}}
+.flow{stroke:#fff06a;stroke-width:9;stroke-linecap:round;stroke-dasharray:.1 24.9;fill:none;animation:go var(--t) linear infinite}
+.spin{transform-origin:50px 50px;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes go{to{stroke-dashoffset:-25}}
+.hot{animation:shake .18s linear infinite}
+@keyframes shake{50%{transform:translate(3px,-2px)}}
+#ghost{position:fixed;left:0;top:0;width:92px;height:92px;pointer-events:none;z-index:9;display:none}
+</style>
+<div class="play">
+  <div class="case"><svg id="board" viewBox="0 0 700 500" role="group" aria-label="かいろを つくる ばん"></svg></div>
+  <div id="tray" role="group" aria-label="ブロック"></div>
+</div>
+<style>
+#say{border-radius:18px;padding:12px 18px;background:var(--deep);min-height:78px;display:grid;align-content:center}
+#say b{font-size:21px;line-height:1.3;font-weight:800}
+#say.on{background:var(--light);color:var(--ink)}
+#say.bad{background:#fff;color:#a01208}
+#say{grid-template-columns:minmax(0,1fr) auto;column-gap:14px}#say b,#say span{grid-column:1}
+#next{grid-column:2;grid-row:1/3;align-self:center;border-radius:16px;padding:0 22px;background:var(--red);color:#fff}#next[hidden]{display:none}
+.tools{display:flex;flex-wrap:wrap;gap:10px}
+.tools button{flex:1 1 120px;border-radius:16px;background:var(--block);color:var(--ink);box-shadow:0 4px 0 var(--deep)}
+</style>
+<div id="say" role="status"><b></b><span></span><button id="next" hidden>つぎへ</button></div>
+<div class="tools">
+  <button id="turn">まわす</button><button id="del">けす</button><button id="undo">もどす</button><button id="clear">はじめから</button>
+</div>
+</main>
+<style>
+dialog{border:0;padding:0;margin:auto;width:min(720px,calc(100% - 24px));max-height:calc(100% - 24px);border-radius:24px;background:var(--block);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(30,5,0,.72)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 8px}
+h2{margin:0;font-size:26px;line-height:1.2;font-weight:800}
+.x{border-radius:16px;padding:0 18px;background:var(--red);color:#fff}
+.rank{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:6px 14px;padding:10px 20px;border-top:2px solid #ead9b8}
+.rank>svg{width:64px}.rank b{display:block;font-weight:800;font-size:18px;line-height:1.3}.rank small{font-size:15px}
+.rank div{display:flex;gap:8px}
+.rank button{width:52px;height:52px;padding:0;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 3px var(--red);font-size:20px}
+.rank button.done{background:var(--light);box-shadow:none}
+.rank button:disabled,#missions button:disabled{opacity:.5}.rank button:disabled{background:#ead9b8;box-shadow:none}
+.free{padding:12px 20px 20px;border-top:2px solid #ead9b8}.free button{width:100%;border-radius:16px;background:var(--board);color:#fff}
+#up{text-align:center;padding:24px}#up svg{width:min(220px,60vw)}#up p{margin:8px 0 18px}
+@media(max-width:560px){.rank{grid-template-columns:52px minmax(0,1fr)}.rank>svg{width:52px}.rank div{grid-column:1/3}}
+</style>
+<dialog id="map" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="20">じゆうに つくる</button></div></dialog>
+<dialog id="up" aria-label="ランクアップ"><div id="medal"></div><h2 id="uph"></h2><p id="upp"></p><button class="x" id="upok">つぎへ すすむ</button></dialog>
+<svg id="ghost" viewBox="0 0 100 100"></svg>
+<script>
+{
+const W=7,H=5,DX=[1,0,-1,0],DY=[0,1,0,-1],$=i=>document.getElementById(i),KEY='kairo-block-v2',OLD='kairo-block-v1';
+const NAMES={battery:'でんち',wire:'どうせん',bulb:'まめでんきゅう',sw:'スイッチ',motor:'モーター',nail:'てつの くぎ',foil:'アルミはく',wood:'わりばし',gum:'けしゴム'};
+const CONDUCT={nail:1,foil:1};
+const RANKS=[['ひかり みならい','わっかを つくって ひからせる','#e8823a'],['スイッチ めいじん','つけたり けしたり じゆうじざい','#2f9bb3'],['ならべかた はかせ','ちょくれつと へいれつ','#7a9a2e'],['でんち マスター','でんちの かずと むき','#d6455d'],['モーター せんせい','まわす、そして くみあわせる','#7b5bb0']];
+/* はじめの形: w=導線 B=電池 b=逆向き電池 L=豆電球 S=スイッチ M=モーター */
+const E='.......',RING=(top,bot='.wwBww.',mid='.w...w.')=>[E,top,mid,bot,E].join('');
+const CH={w:['wire',0],B:['battery',0],b:['battery',2],L:['bulb',0],S:['sw',0],M:['motor',0]};
+const board=t=>[...t].map(c=>CH[c]?make(CH[c][0],CH[c][1]):null);
+/* 判定に使う値: r=計算結果 n(k)=部品の数 T()=スイッチの全パターンの結果 */
+const B=r=>Object.values(r.pow),M=r=>Object.values(r.mot),all=(a,n,f)=>a.length>=n&&a.every(f),bright=p=>p>.17,strong=p=>p>.6;
+const w='wire',ba='battery',bu='bulb',sw='sw',mo='motor';
+const ST=[
+ {t:'あと 1こで ひかるよ',h:'みぎの すきまに、どうせんを おいてみよう。',l:'でんちから でて でんちに もどる「わっか」を、かいろ と いうよ。',p:[w],s:RING('.wwLww.','.wwBww.','.w.....'),ok:r=>r.lit.length>0},
+ {t:'すきまが 2つ あるよ',h:'まめでんきゅうと どうせんを おいて、わっかに しよう。',l:'わっかが 1かしょでも きれていると、ひからないんだね。',p:[w,bu],s:RING('.ww.ww.','.wwB.w.'),ok:r=>r.lit.length>0},
+ {t:'じぶんで わっかを つくろう',h:'どうせんを ゆびで なぞると、つづけて おけるよ。',l:'わっかの かたちは、ながくても まがっていても だいじょうぶ。',p:[w],s:RING('...L...','...B...',E),ok:r=>r.lit.length>0},
+ {t:'ショートを なおそう',h:'でんきが ちかみちを しているよ。いらない どうせんを タッチして「けす」。',l:'でんきは とおりやすい みちを えらぶよ。ちかみちが できると あぶないんだ。',p:[w],s:[E,'.wwLww.','.wwwww.','.wwBww.',E].join(''),ok:r=>r.lit.length>0},
+ {t:'スイッチで つけたり けしたり',h:'わっかの とちゅうに スイッチを いれて、タッチしてみよう。',l:'スイッチは、わっかを つないだり きったり する どうぐだよ。',p:[w,sw],s:RING('.wwLww.'),ok:(r,n,T,g)=>g&&T().length==2&&!B(T()[0]).some(p=>p>.008)&&B(T()[1]).some(p=>p>.008)},
+ {t:'でんきを とおす ものは どれ？',h:'すきまは 2つ。4つの ものから 2つ えらんで、ひからせよう。',l:'てつや アルミなどの きんぞくは、でんきを とおすよ。きや ゴムは とおさないんだ。',p:['nail','wood','foil','gum'],s:RING('.w.L.w.'),ok:(r,n)=>r.lit.length>0&&n('nail')&&n('foil')},
+ {t:'2つとも おしたときだけ ひかる',h:'スイッチを 2こ つかうよ。1こだけ おしても ひからないように しよう。',l:'スイッチを 1れつに ならべると「どちらも」。コンピューターの なかでも つかう かんがえかただよ。',p:[w,sw],s:RING('.wwLww.'),ok:(r,n,T)=>T().length==4&&T().map(x=>+(B(x).some(p=>p>.008))).join('')=='0001'},
+ {t:'どちらか 1こ おせば ひかる',h:'スイッチの みちを 2つに わけてみよう。',l:'みちを 2つに わけると「どちらか」。かいだんや ろうかの あかりを かんがえる ヒントに なるよ。',p:[w,sw],s:['.......','.wwLww.','.w...w.','.wB..w.','.......'].join(''),ok:(r,n,T)=>T().length==4&&T().map(x=>+(B(x).some(p=>p>.008))).join('')=='0111'},
+ {t:'2こを 1れつに つなごう',h:'まめでんきゅうを もう 1こ、おなじ みちに いれよう。あかるさは どうなる？',l:'1れつに つなぐのが「ちょくれつ」。でんきが ながれにくく なって、くらくなるよ。',p:[w,bu],s:RING('.wwLww.'),ok:(r,n)=>n(ba)==1&&all(B(r),2,p=>p>.008&&p<.1)},
+ {t:'2こを あかるいまま ひからせよう',h:'でんちは 1こ。みちを 2つに わけると…？',l:'みちを わけて つなぐのが「へいれつ」。どちらも あかるいまま なんだ。',p:[w,bu],s:RING('.wwLww.'),ok:(r,n)=>n(ba)==1&&all(B(r),2,bright)},
+ {t:'3こ ぜんぶ あかるく',h:'でんちは 1こ。みちを 3つに できるかな？',l:'いえの でんきも へいれつ。だから 1つ けしても、ほかは ついたままだよ。',p:[w,bu],s:RING('.wwLww.'),ok:(r,n)=>n(ba)==1&&all(B(r),3,p=>p>.15)},
+ {t:'1こだけ スイッチで けそう',h:'まめでんきゅう 2こ、スイッチ 1こ。かたほうは ずっと つけたまま。',l:'スイッチは、おいた みちの でんきだけを とめるんだね。',p:[w,bu,sw],s:RING('.wwLww.'),ok:(r,n,T)=>n(ba)==1&&n(bu)==2&&T().length==2&&B(T()[0]).filter(bright).length==1&&B(T()[1]).filter(bright).length==2},
+ {t:'でんち 2こで もっと あかるく',h:'＋と −を じゅんばんに つなぐよ。',l:'でんちを ちょくれつに すると、でんきを おしだす ちからが 2ばいに なるよ。',p:[w,ba],s:RING('.wwLww.'),ok:(r,n)=>n(ba)==2&&B(r).some(strong)},
+ {t:'でんちの むきを なおそう',h:'でんちは 2こ あるのに ひからない。えらんで「まわす」を おしてみよう。',l:'＋と ＋が むかいあうと、おしあって でんきが ながれないんだ。',p:[w],s:RING('.wwLww.','.wBwbw.'),ok:(r,n)=>n(ba)==2&&B(r).some(strong)},
+ {t:'でんち 2こで ながもち',h:'でんちを へいれつに しよう。あかるさは 1この ときと ほとんど おなじ。',l:'2この でんちで はんぶんずつ はたらくから、ながもちするよ。',p:[w,ba],s:RING('.wwLww.'),ok:(r,n)=>n(ba)==2&&n(bu)==1&&all(B(r),1,p=>p>.17&&p<.4)&&all(r.bat,2,i=>i>.03)},
+ {t:'2こを すごく あかるく',h:'でんち 2こと まめでんきゅう 2こ。ちょくれつと へいれつを くみあわせよう。',l:'でんちは ちょくれつ、まめでんきゅうは へいれつ。くみあわせ めいじん！',p:[w,ba,bu],s:RING('.wwLww.'),ok:(r,n)=>n(ba)==2&&all(B(r),2,strong)},
+ {t:'モーターを まわそう',h:'まめでんきゅうの かわりに モーターを つなぐよ。',l:'モーターは、でんきを うごく ちからに かえるよ。',p:[w,mo],s:RING('.ww.ww.'),ok:r=>M(r).some(i=>Math.abs(i)>.05)},
+ {t:'はんたいに まわそう',h:'やじるしと はんたいに まわすには、なにを まわせば いいかな？',l:'でんきの ながれる むきを かえると、モーターの まわる むきも かわるよ。',p:[w],s:RING('.wwMww.','.wwbww.'),ok:r=>M(r).some(i=>i<-.05)},
+ {t:'スイッチ 1こで ぜんぶ うごかそう',h:'あかるい まめでんきゅうと モーターを、スイッチ 1こで いっしょに つけたり けしたり。',l:'わかれるまえの みちに スイッチを おくと、ぜんぶ まとめて とめられるよ。',p:[w,bu,mo,sw],s:RING('.wwLww.'),ok:(r,n,T)=>n(ba)==1&&T().length==2&&!T()[0].lit.length&&M(T()[0]).every(i=>Math.abs(i)<.01)&&B(T()[1]).some(bright)&&M(T()[1]).some(i=>Math.abs(i)>.12)},
+ {t:'そつぎょう もんだい',h:'でんち 2こ。まめでんきゅうは ずっと すごく あかるく、モーターだけ スイッチで とめよう。',l:'これで きみは モーター せんせい！ つぎは「じゆうに つくる」で はつめいしよう。',p:[w,ba,bu,mo,sw],s:RING('.wwLww.'),ok:(r,n,T)=>n(ba)==2&&T().length==2&&T().every(x=>B(x).some(strong))&&M(T()[0]).every(i=>Math.abs(i)<.01)&&M(T()[1]).some(i=>Math.abs(i)>.2)},
+ {t:'じゆうに つくる',h:'すきな ブロックで、すきな かいろを つくろう。',l:'',p:[ba,w,bu,sw,mo],s:E.repeat(H),ok:()=>false}];
+const fresh=()=>({m:0,done:[],boards:{}});
+let A={v:2,p:0,players:[fresh(),fresh()]},S={cells:[]},P=A.players[0],tool='wire',sel=-1,hist=[],drag=null,res;
+const free=i=>i==20||i==0||P.done.includes(i)||P.done.includes(i-1);
+const rankOf=i=>i/4|0,has=r=>[0,1,2,3].every(k=>P.done.includes(r*4+k));
+
+const at=(i,d)=>{const x=i%W+DX[d],y=(i/W|0)+DY[d];return x<0||y<0||x>=W||y>=H?-1:y*W+x};
+
+/* 回路の計算（節点解析）。電池1.5V・内部抵抗0.3Ω、豆電球10Ω、導線0.01Ω */
+function solve(cells){
+ const node={};let n=0;
+ cells.forEach((c,i)=>{if(c)node[i]=c.k=='wire'?[n,n++]:[n++,n++]});
+ const term=(i,d)=>{const c=cells[i];if(!c)return -1;if(c.k=='wire')return node[i][0];return d==c.r?node[i][1]:d==(c.r+2)%4?node[i][0]:-1};
+ const G=Array.from({length:n},(_,i)=>{const r=new Float64Array(n+1);r[i]=1e-7;return r}),links=[];
+ const add=(a,b,g)=>{G[a][a]+=g;G[b][b]+=g;G[a][b]-=g;G[b][a]-=g};
+ cells.forEach((c,i)=>{if(!c)return;
+  for(const d of[0,1]){const j=at(i,d);if(j<0||!cells[j])continue;const a=term(i,d),b=term(j,d+2);if(a>=0&&b>=0){add(a,b,100);links.push([i,d,j,a,b])}}
+  const[a,b]=node[i];
+  if(c.k=='bulb'||c.k=='motor')add(a,b,.1);if(CONDUCT[c.k])add(a,b,100);
+  if(c.k=='sw'&&c.on)add(a,b,100);
+  if(c.k=='battery'){add(a,b,1/.3);G[b][n]+=5;G[a][n]-=5}});
+ for(let p=0;p<n;p++){let m=p;for(let r=p+1;r<n;r++)if(Math.abs(G[r][p])>Math.abs(G[m][p]))m=r;[G[p],G[m]]=[G[m],G[p]];
+  for(let r=0;r<n;r++)if(r!=p&&G[r][p]){const f=G[r][p]/G[p][p];for(let k=p;k<=n;k++)G[r][k]-=f*G[p][k]}}
+ const v=G.map((r,i)=>r[n]/r[i]),arms={},cur={},hot=[];
+ for(const[i,d,j,a,b]of links){const I=(v[a]-v[b])*100;(arms[i]??={})[d]=I;(arms[j]??={})[d+2]=-I}
+ cells.forEach((c,i)=>{if(!c||c.k=='wire')return;const[a,b]=node[i],u=v[a]-v[b];
+  cur[i]=c.k=='bulb'||c.k=='motor'?u*.1:CONDUCT[c.k]?u*100:c.k=='sw'?(c.on?u*100:0):c.k=='battery'?(1.5+u)/.3:0;
+  if(c.k=='battery'&&Math.abs(cur[i])>2)hot.push(i)});
+ const pow={},mot={},bat=[];cells.forEach((c,i)=>{if(c?.k=='motor')mot[i]=cur[i];if(c?.k=='battery')bat.push(cur[i])});cells.forEach((c,i)=>{if(c?.k=='bulb')pow[i]=cur[i]**2*10});
+ return{arms,cur,hot,pow,mot,bat,lit:Object.values(pow).filter(p=>p>.008)}
+}
+
+/* 絵 */
+const line=(x1,y1,x2,y2,I)=>Math.abs(I)<.01?'':`<path class="flow" style="--t:${Math.max(.18,Math.min(1.6,.12/Math.abs(I))).toFixed(2)}s" d="M${I>0?`${x1} ${y1}L${x2} ${y2}`:`${x2} ${y2}L${x1} ${y1}`}"/>`;
+const CU='stroke="#c96b2c" stroke-width="16" stroke-linecap="butt"';
+function art(c,arms={},I=0,p=0,hot=false){
+ let s=`<rect x="4" y="8" width="92" height="90" rx="16" fill="#cbb994"/><rect x="4" y="4" width="92" height="89" rx="16" fill="#fff6e6"/>`;
+ if(c.k=='wire'){
+  const ds=Object.keys(arms).map(Number);
+  for(const d of ds.length?ds:[0,2]){const l=ds.length?50:30;s+=`<path ${CU} d="M50 50L${50+DX[d]*l} ${50+DY[d]*l}"/>`}
+  s+='<circle cx="50" cy="50" r="13" fill="#c96b2c"/><circle cx="47" cy="46" r="4" fill="#f0a873"/>';
+  for(const d of ds)s+=line(50,50,50+DX[d]*50,50+DY[d]*50,arms[d]);
+  return s}
+ let g='',flow=line(0,50,100,50,I);
+ if(c.k=='battery')g=`<path ${CU} d="M0 50H100"/>${flow}<rect x="80" y="40" width="9" height="20" rx="3" fill="#b9bec2"/><rect x="13" y="27" width="69" height="46" rx="8" fill="#2a1a14"/><path d="M52 27h22a8 8 0 0 1 8 8v30a8 8 0 0 1-8 8H52z" fill="${hot?'#ff2a12':'#ec9b1c'}"/><rect x="18" y="32" width="59" height="6" rx="3" fill="#fff" opacity=".35"/><path d="M23 52h16M59 52h16M67 44v16" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
+ if(c.k=='sw')g=`<path ${CU} d="M0 50H26M74 50H100"/><rect x="16" y="60" width="68" height="16" rx="6" fill="#2f7f93"/><path d="M26 50L${c.on?'74 50':'64 18'}" stroke="#c4301e" stroke-width="12" stroke-linecap="round"/>${c.on?flow:''}<circle cx="26" cy="50" r="9" fill="#2a1a14"/><circle cx="74" cy="50" r="9" fill="#2a1a14"/>`;
+ if(c.k=='bulb'){const b=Math.min(1,Math.sqrt(p/.21)),up=-c.r*90;
+  g=`<path ${CU} d="M0 50H100"/>${flow}<g transform="rotate(${up} 50 50)"><circle cx="50" cy="42" r="27" fill="${p>.008?`color-mix(in srgb,#ffd21f ${Math.round(30+70*b)}%,#dfe9ea)`:'#dfe9ea'}" stroke="#2a1a14" stroke-width="4"/><path d="M42 62V46l5 6 3-8 3 8 5-6v16" fill="none" stroke="${p>.008?'#d64a00':'#6d777a'}" stroke-width="3.5" stroke-linejoin="round"/><path d="M36 28a18 18 0 0 1 9-7" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/><rect x="37" y="66" width="26" height="17" rx="4" fill="#7c868a"/><path d="M37 74h26" stroke="#4e575a" stroke-width="3"/></g>`}
+ if(c.k=='motor'){const on=Math.abs(I)>.02;g=`<path ${CU} d="M0 50H100"/>${flow}<circle cx="50" cy="50" r="33" fill="#8a979c" stroke="#2a1a14" stroke-width="4"/><g${on?` class="spin" style="animation-duration:${(.13/Math.abs(I)).toFixed(2)}s;animation-direction:${I>0?'normal':'reverse'}"`:''}><path d="M50 50C36 40 38 22 50 22S58 40 50 50C60 36 78 38 78 50S60 58 50 50C64 60 62 78 50 78S42 60 50 50C40 64 22 62 22 50S40 42 50 50" fill="#fff6e6" stroke="#2a1a14" stroke-width="2.5"/><circle cx="50" cy="29" r="4.5" fill="#c4301e"/></g><circle cx="50" cy="50" r="6" fill="#c4301e"/>${on?`<g transform="${I>0?'':'translate(100 0) scale(-1 1)'}"><path d="M22 19A42 42 0 0 1 74 16" fill="none" stroke="#1587a3" stroke-width="6"/><path d="M69 6L86 24L64 26z" fill="#1587a3"/></g>`:''}`}
+ const ends=`<path ${CU} d="M0 50H16M84 50H100"/>`;
+ if(c.k=='nail')g=ends+`<path d="M14 36v28M14 50H74" stroke="#5d6b72" stroke-width="11" stroke-linecap="round"/><path d="M74 44L90 50L74 56z" fill="#5d6b72"/><path d="M22 47H70" stroke="#c9d3d7" stroke-width="3"/>${flow}`;
+ if(c.k=='foil')g=ends+`<path d="M12 34L30 28L48 34L68 27L88 35L85 52L89 68L66 73L47 67L28 74L11 66L15 50z" fill="#c4ced3" stroke="#6d777a" stroke-width="3"/><path d="M30 28L38 50L28 74M68 27L58 48L66 73M38 50H58" fill="none" stroke="#fff" stroke-width="3"/>${flow}`;
+ if(c.k=='wood')g=ends+`<path d="M12 40H88V48H12zM12 53H88V61H12z" fill="#dba55d" stroke="#8a5a22" stroke-width="2.5"/>`;
+ if(c.k=='gum')g=ends+`<rect x="14" y="32" width="72" height="36" rx="7" fill="#fff" stroke="#2a1a14" stroke-width="3"/><path d="M38 32H79a7 7 0 0 1 7 7V61a7 7 0 0 1-7 7H38z" fill="#2f7fd0"/>`;
+ return s+`<g transform="rotate(${c.r*90} 50 50)">${g}</g>`
+}
+
+const medal=(i,on)=>`<svg viewBox="0 0 100 100" role="img" aria-label="${on?'バッジ':'まだ もらっていない バッジ'}">${on?`<path d="M30 55L20 96L36 88L46 98L50 62zM70 55L80 96L64 88L54 98L50 62z" fill="#8f1e11"/><circle cx="50" cy="42" r="38" fill="${RANKS[i][2]}"/><circle cx="50" cy="42" r="30" fill="#ffd93b"/><path d="M50 18L57 33L74 35L61 46L65 63L50 54L35 63L39 46L26 35L43 33z" fill="#fff6e6" stroke="${RANKS[i][2]}" stroke-width="3" stroke-linejoin="round"/>`:'<circle cx="50" cy="46" r="36" fill="none" stroke="#c9b58c" stroke-width="5" stroke-dasharray="9 8"/>'}</svg>`;
+function tray(){const p=ST[P.m].p;if(!p.includes(tool))tool=p[0];$('tray').className=p.length>4?'many':'';$('tray').style.setProperty('--n',p.length);
+ $('tray').innerHTML=p.map(k=>`<button data-k="${k}"><svg viewBox="0 0 100 100" aria-hidden="true">${art(make(k))}</svg>${NAMES[k]}</button>`).join('')}
+function go(m){P.m=m;S.cells=P.boards[m]||board(ST[m].s);sel=-1;hist=[];tray();draw();judge(0,false,true);save()}
+function draw(focus=-1){
+ res=solve(S.cells);let a='',b='',glow='';
+ for(let i=0;i<W*H;i++){const x=i%W*100,y=(i/W|0)*100,c=S.cells[i],moving=drag?.from===i&&drag.moved;
+  a+=`<rect x="${x+5}" y="${y+5}" width="90" height="90" rx="15" fill="#21454f"/><circle cx="${x+50}" cy="${y+50}" r="5" fill="#3b6672"/>`;
+  const label=`${(i/W|0)+1}だんめ ${i%W+1}れつめ ${c?NAMES[c.k]:'あき'}`;
+  b+=`<g data-i="${i}" tabindex="0" role="button" aria-label="${label}" transform="translate(${x} ${y})" opacity="${moving?.25:1}"><rect width="100" height="100" fill="transparent"/>${c?`<g${res.hot.includes(i)?' class="hot"':''}>${art(c,res.arms[i],res.cur[i],res.pow[i],res.hot.includes(i))}</g>`:''}${i==sel&&c?'<rect x="4" y="4" width="92" height="92" rx="16" fill="none" stroke="#28b7d6" stroke-width="6"/>':''}</g>`;
+  if(res.pow[i]>.008){const r=Math.min(210,60+150*Math.sqrt(res.pow[i]/.8));glow+=`<circle cx="${x+50}" cy="${y+45}" r="${r}" fill="url(#gl)"/>`}}
+ $('board').innerHTML=`<defs><radialGradient id="gl"><stop offset="0" stop-color="#ffe45c" stop-opacity=".75"/><stop offset=".4" stop-color="#ffd93b" stop-opacity=".3"/><stop offset="1" stop-color="#ffd93b" stop-opacity="0"/></radialGradient></defs>${a}${b}<g pointer-events="none">${glow}</g>`;
+ if(focus>=0)$('board').querySelector(`[data-i="${focus}"]`).focus({preventScroll:true});
+ const c=S.cells[sel];$('turn').disabled=!c||c.k=='wire';$('del').disabled=!c;$('undo').disabled=!hist.length;
+ const m=P.m,k=rankOf(m),btn=i=>`<button data-m="${i}" class="${P.done.includes(i)?'done':''}" aria-pressed="${i==m}" ${free(i)?'':'disabled'} aria-label="ステージ${i+1}${P.done.includes(i)?' クリア':free(i)?'':' まだ ひらいていない'}">${i+1}</button>`;
+ $('missions').innerHTML=m<20?[0,1,2,3].map(i=>btn(k*4+i)).join(''):'';
+ $('goal').innerHTML=(m<20?`ランク${k+1}　ステージ${m+1}　`:'')+`${ST[m].t}<small>${ST[m].h}</small>`;
+ $('who').innerHTML=[0,1].map(i=>`<button data-p="${i}" aria-pressed="${i==A.p}">${i+1}ばんさん</button>`).join('');
+ $('ranks').innerHTML=RANKS.map((r,i)=>`<section class="rank">${medal(i,has(i))}<span><b>ランク${i+1}　${r[0]}</b><small>${r[1]}</small></span><div>${[0,1,2,3].map(j=>btn(i*4+j)).join('')}</div></section>`).join('');
+ for(const t of $('tray').children)t.setAttribute('aria-pressed',t.dataset.k==tool);
+}
+function speak(cls,t,d,next=false){$('next').hidden=!next;$('say').className=cls;$('say').children[0].textContent=t;$('say').children[1].textContent=d}
+
+function truth(){const id=S.cells.flatMap((c,i)=>c?.k=='sw'?[i]:[]);if(id.length>3)return[];
+ return Array.from({length:1<<id.length},(_,b)=>solve(S.cells.map((c,i)=>c?.k=='sw'?{...c,on:!!(b>>id.indexOf(i)&1)}:c)))}
+function judge(before,toggled,quiet=false){
+ const n=res.lit.length,cs=S.cells.filter(Boolean),cnt=k=>cs.filter(c=>c.k==k).length;
+ if(res.hot.length)return speak('bad','あぶない！ ショートしているよ','でんきが まめでんきゅうを とおらずに、でんちへ もどっているよ。ほんものだと あつくなって やけどするから、ぜったいに しないでね。');
+ const m=P.m,st=ST[m];let memo;const T=()=>memo??=truth();
+ if(quiet&&!P.boards[m]&&!P.done.includes(m))return speak('',st.t,st.h);
+ if(st.ok(res,cnt,T,toggled)&&(!memo||memo.every(r=>!r.hot.length))){const first=!P.done.includes(m);
+  if(first){P.done.push(m);draw();if(has(rankOf(m)))rankUp(rankOf(m))}
+  return speak('on',`ステージ${m+1} クリア！`,st.l,true)}
+ if(m==20&&!cs.length)return speak('',st.t,st.h);
+ if(M(res).some(i=>Math.abs(i)>.02)&&!n)return speak('on','モーターが まわっているよ','やじるしは まわる むきだよ。');
+ if(n){const mx=Math.max(...res.lit);return speak(m==20?'on':'',mx>.6?'すごく あかるい！':mx>.17?'ひかった！':'ひかったけど、ちょっと くらいね',m<20?'もくひょうまで もう すこし。'+st.h:mx>.17?'きいろい つぶは、でんきの ながれだよ。':'まめでんきゅうが 1れつに ならぶと、でんきが ながれにくく なるよ。')}
+ if(!cnt('battery'))return speak('','でんちを おいてみよう','でんちが ないと、でんきは ながれないよ。');
+ if(!cnt('bulb')&&!cnt('motor'))return speak('',st.t,'ブロックを ゆびで はこんで、わっかの なかに おいてみよう。');
+ if(cs.some(c=>c.k=='wood'||c.k=='gum'))return speak('','でんきを とおさない ものが あるみたい','ちがう ものに かえて ためしてみよう。');
+ if(cs.some(c=>c.k=='sw'&&!c.on))return speak('','スイッチが ひらいているよ','スイッチを タッチすると、とじるよ。');
+ if(cnt('battery')>1&&m>11)return speak('','でんちの むきを たしかめよう','＋と ＋が むかいあうと、でんきは ながれないよ。でんちを えらんで「まわす」を おしてみよう。');
+ speak('','まだ わっかに なっていないよ','どこかが とぎれていないかな？ あいている ところに どうせんを おいてみよう。')
+}
+const save=()=>{if(hist.length||P.boards[P.m])P.boards[P.m]=S.cells;try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
+const copy=()=>JSON.parse(JSON.stringify(S.cells));
+function rankUp(k){$('medal').innerHTML=medal(k,true);$('uph').textContent=`ランク${k+1} クリア！`;$('upp').textContent=`「${RANKS[k][0]}」の バッジを てにいれた！`;$('up').showModal()}
+function next(){$('up').close();go(P.m<19&&free(P.m+1)?P.m+1:20)}
+function change(f,{toggled=false,focus=-1,old}={}){const before=res.lit.length;hist.push(old||copy());if(hist.length>50)hist.shift();f();draw(focus);judge(before,toggled);save()}
+function make(k,r=0){return{k,r,...(k=='sw'?{on:false}:{})}}
+/* たての すきまに おいたら、じどうで たてむきに する */
+const fit=(i,c)=>{const q=d=>{const j=at(i,d);return j>=0&&S.cells[j]?1:0};if(c.k!='wire'&&q(1)+q(3)>q(0)+q(2))c.r=1;return c};
+function tap(i,focus=-1){const c=S.cells[i];
+ if(!c){sel=i;change(()=>S.cells[i]=fit(i,make(tool)),{focus})}
+ else if(c.k=='sw'){sel=i;change(()=>c.on=!c.on,{toggled:true,focus})}
+ else{sel=i;draw(focus)}}
+
+/* ゆびの操作 */
+const cellAt=e=>{const r=$('board').getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*W),y=Math.floor((e.clientY-r.top)/r.height*H);return x<0||y<0||x>=W||y>=H?-1:y*W+x};
+const ghost=e=>{const g=$('ghost');g.style.display='block';g.style.transform=`translate(${e.clientX-46}px,${e.clientY-60}px)`};
+$('board').addEventListener('pointerdown',e=>{if(drag)return;const i=cellAt(e);if(i<0)return;e.preventDefault();
+ const c=S.cells[i];drag={id:e.pointerId,x:e.clientX,y:e.clientY,from:c?i:null,c,moved:false};
+ if(!c){if(tool=='wire'){drag.paint=true}tap(i)}});
+$('tray').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||drag)return;tool=b.dataset.k;
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,from:null,c:make(tool),tray:true,moved:false};draw()});
+addEventListener('pointermove',e=>{if(!drag||e.pointerId!=drag.id)return;
+ if(drag.paint){const i=cellAt(e);if(i>=0&&!S.cells[i]){sel=i;change(()=>S.cells[i]=make('wire'))}return}
+ if(!drag.c)return;
+ if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>10){drag.moved=true;$('ghost').innerHTML=art(drag.c);draw()}
+ if(drag.moved)ghost(e)});
+function end(e,cancel){if(!drag||e.pointerId!=drag.id)return;const d=drag;drag=null;$('ghost').style.display='none';
+ if(!d.c||d.paint)return;
+ if(cancel){draw();return}
+ if(!d.moved){if(!d.tray)tap(d.from);return}
+ const i=cellAt(e);
+ if(d.tray){if(i>=0){sel=i;change(()=>{S.cells[i]=null;S.cells[i]=fit(i,d.c)})}else draw();return}
+ if(i==d.from){draw();return}
+ change(()=>{const o=i>=0?S.cells[i]:null;S.cells[d.from]=o;if(i>=0)S.cells[i]=d.c;sel=i})}
+addEventListener('pointerup',e=>end(e));addEventListener('pointercancel',e=>end(e,true));
+$('board').addEventListener('keydown',e=>{const g=e.target.closest('[data-i]');if(!g)return;const i=+g.dataset.i,d={ArrowRight:0,ArrowDown:1,ArrowLeft:2,ArrowUp:3}[e.key];
+ if(d!=null){e.preventDefault();const j=at(i,d);if(j>=0)$('board').querySelector(`[data-i="${j}"]`).focus()}
+ if(e.key=='Enter'||e.key==' '){e.preventDefault();tap(i,i)}});
+$('tray').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tool=b.dataset.k;draw()}});
+const pick=e=>{const b=e.target.closest('[data-m]');if(b){$('map').close();go(+b.dataset.m)}};
+$('missions').addEventListener('click',pick);$('map').addEventListener('click',pick);
+$('open').onclick=()=>$('map').showModal();$('shut').onclick=()=>$('map').close();
+$('next').onclick=$('upok').onclick=next;
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){A.p=+b.dataset.p;P=A.players[A.p];go(P.m)}});
+$('turn').onclick=()=>change(()=>{const c=S.cells[sel];c.r=(c.r+1)%4});
+$('del').onclick=()=>change(()=>{S.cells[sel]=null;sel=-1});
+$('undo').onclick=()=>{S.cells=hist.pop();sel=-1;draw();judge(0,false);save()};
+$('clear').onclick=()=>change(()=>{S.cells=board(ST[P.m].s);sel=-1});
+
+const ls=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+/* 前の版（4ミッション）の記録を 新しいステージ番号へ うつす */
+const conv=o=>{const to=[0,4,9,12],a={v:2,p:0,players:[fresh(),fresh()]},q=a.players[0];q.done=(o.done||[]).map(i=>to[i]);q.m=to[o.m|0]??0;q.boards[q.m]=o.cells;return a};
+const boot=d=>{const got=d?.v==2?d:d?.cells?conv(d):ls(KEY)||(o=>o?.cells?.length==W*H?conv(o):null)(ls(OLD));
+ if(got?.players?.length==2)A=got;P=A.players[A.p];go(P.m)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>A);
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>

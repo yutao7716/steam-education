@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>スチームとっきゅう</title>
+<meta name="claude:search" content="小学生向けSTEAMあそびの入り口ページ。きかんしゃが引くS・T・E・A・Mの5つの車両から、かがく、テクノロジー、ものづくり、アート、さんすうを選び、中のアプリを開く。電気回路ブロック、ロボットの命令ブロック迷路、玉ころがし装置が遊べる。カラフルな列車の絵のメニュー、STEAM教材のホーム画面。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap">
+<style>
+:root{color-scheme:light;--sky:#3fb8e6;--ground:#e9b44c;--ink:#22304a;--card:#fffaf0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:500 17px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow-x:clip}
+button{font:inherit;font-weight:800;color:inherit;border:0;cursor:pointer;min-height:48px;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{min-height:100%;display:flex;flex-direction:column}
+header{padding:clamp(14px,2.6vh,34px) 20px 0;text-align:center;flex:1 0 auto;display:grid;align-content:center}
+h1{margin:0;color:#fff;font-weight:900;font-size:clamp(34px,6.2vw,68px);line-height:1.05;text-shadow:0 4px 0 #1b7fae}
+header p{margin:6px 0 0;font-weight:800;font-size:clamp(17px,2.1vw,22px)}
+#track{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+#scene{display:block;width:100%;min-width:700px}
+.car{cursor:pointer;outline:none}.car>g{transition:transform .25s;transform-box:fill-box;transform-origin:50% 100%}
+.car:hover>g,.car:focus-visible>g{transform:translateY(-10px)}.car.go>g{animation:hop .5s}
+.car:focus-visible .edge{stroke:#fff;stroke-width:8}
+@keyframes hop{30%{transform:translateY(-46px) rotate(-3deg)}65%{transform:translateY(0) scaleY(.94)}}
+.wh{animation:rot 5s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes rot{to{transform:rotate(-360deg)}}
+.puff{animation:puff 4s ease-out infinite;transform-box:fill-box;transform-origin:center;opacity:0}@keyframes puff{0%{opacity:0;transform:scale(.3)}15%{opacity:1}100%{opacity:0;transform:translate(150px,-120px) scale(1.7)}}
+.bob{animation:bob 2.2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-7px)}}
+.cloud{animation:cl 40s linear infinite alternate}@keyframes cl{to{transform:translateX(70px)}}
+footer{flex:1 0 18px;background:var(--ground);display:grid;place-items:center;padding:4px 16px;margin-top:-1px}
+footer p{margin:0;font-weight:800}
+</style>
+</head>
+<body>
+<main>
+<header><h1>スチームとっきゅう</h1><p>どの くるまに のる？ すきな もじを タッチしてね</p></header>
+<div id="track"><svg id="scene" viewBox="0 0 1200 560" role="group" aria-label="5つの くるまを ひく きかんしゃ"></svg></div>
+<footer><p id="badges"></p></footer>
+</main>
+<style>
+dialog{border:0;padding:0;margin:auto;width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px);border-radius:28px;background:var(--card);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(20,45,70,.65)}
+.top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 18px;padding:16px 20px;color:#fff}
+.top b{font-size:78px;line-height:1;font-weight:900}.top h2{margin:0;font-size:30px;line-height:1.2;font-weight:900}.top p{margin:2px 0 0;font-size:17px}
+.top button{background:#fff;color:var(--ink);border-radius:18px;padding:0 18px}
+#apps{display:grid;gap:14px;padding:18px 20px 22px}
+.app{display:grid;grid-template-columns:210px minmax(0,1fr);gap:6px 18px;align-items:center;text-align:left;background:#fff;border-radius:22px;padding:12px;box-shadow:0 5px 0 #e2d5b9;width:100%}
+.app svg{width:100%;border-radius:14px;display:block}.app h3{margin:0;font-size:24px;line-height:1.25;font-weight:900}.app p{margin:4px 0 8px;font-weight:500}
+.app em{font-style:normal;display:inline-block;border-radius:16px;padding:6px 18px;color:#fff;font-weight:800}
+.app.soon{box-shadow:none;background:#f3ead7}.app.soon em{background:#7a705f!important}
+@media(max-width:560px){.app{grid-template-columns:minmax(0,1fr)}.top b{font-size:56px}.top h2{font-size:23px}.top{gap:6px 12px}}
+#play{position:fixed;inset:0;display:none;grid-template-rows:auto minmax(0,1fr);background:var(--ink);z-index:5}
+#play.on{display:grid}#play iframe{border:0;width:100%;height:100%;display:block}
+.bar{display:flex;align-items:center;gap:14px;padding:4px 12px}.bar button{background:#fff;border-radius:16px;padding:0 18px;min-height:44px}.bar span{color:#fff;font-weight:800}
+</style>
+<dialog id="car" aria-labelledby="cn"><div class="top" id="ct"><b id="cl"></b><div><h2 id="cn"></h2><p id="cd"></p></div><button id="shut">とじる</button></div><div id="apps"></div></dialog>
+<section id="play" aria-label="アプリ"><div class="bar"><button id="home">えきに もどる</button><span id="pn"></span></div></section>
+<script>
+{
+const $=i=>document.getElementById(i),K='#22304a';
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+/* アプリを ふやすときは、ここに 1ぎょう たす。src が ないものは「もうすぐ」になる */
+const APPS={
+ kairo:{t:'ひかる かいろブロック',d:'でんちと まめでんきゅうを つないで ひからせよう。',src:'kairo/index.html',key:'kairo-block-v2',per:4,n:5,
+  art:'<rect width="210" height="130" fill="#17333b"/><circle cx="105" cy="42" r="52" fill="#ffd93b" opacity=".28"/><path d="M45 42H165V98H45z" fill="none" stroke="#c96b2c" stroke-width="10"/><circle cx="105" cy="38" r="20" fill="#ffd93b" stroke="#22304a" stroke-width="3"/><rect x="97" y="57" width="16" height="11" rx="3" fill="#8b979b"/><rect x="80" y="84" width="46" height="28" rx="6" fill="#22304a"/><rect x="104" y="84" width="22" height="28" rx="6" fill="#ec9b1c"/><path d="M87 98h10M110 98h10M115 93v10" stroke="#fff" stroke-width="3"/>'},
+ koro:{t:'ころころ そうち',d:'さかや ドミノを ならべて、たまを ゴールへ はこぼう。',src:'koro/index.html',key:'koro-souchi-v1',per:3,n:4,
+  art:'<rect width="210" height="130" fill="#fffaf0"/><rect y="118" width="210" height="12" fill="#b9742f"/><path d="M20 40L95 66" stroke="#b9742f" stroke-width="9" stroke-linecap="round"/><circle cx="38" cy="32" r="11" fill="#e2382b"/><path d="M108 82v36M126 82v36M146 86l-6 32" stroke="#0e7f86" stroke-width="8" stroke-linecap="round"/><path d="M158 84v32h38V84" fill="none" stroke="#7b4fc4" stroke-width="7" stroke-linejoin="round"/>'},
+ robo:{t:'ロボット めいれいブロック',d:'まえへ、みぎへ。めいれいを ならべて ロボットを うごかそう。',src:'robo/index.html',key:'robo-meirei-v1',per:4,n:4,
+  art:'<rect width="210" height="130" fill="#cfe2fb"/><path d="M0 98H210M52 66V130M105 66V130M158 66V130" stroke="#8db6ec" stroke-width="3"/><rect x="78" y="30" width="54" height="42" rx="12" fill="#2b6fd6"/><circle cx="94" cy="50" r="6" fill="#fff"/><circle cx="116" cy="50" r="6" fill="#fff"/><rect x="86" y="76" width="38" height="28" rx="6" fill="#1c4f9e"/><path d="M148 88h26m-10-10l12 10l-12 10" stroke="#e2382b" stroke-width="6" fill="none"/>'},
+ oto:{t:'おとと もようの アトリエ',d:'マスを ぬると、おとと もようが うまれるよ。',
+  art:'<rect width="210" height="130" fill="#ffe3f1"/>'+[0,1,2,3,4,5,6].map(i=>`<rect x="${12+i*27}" y="${[74,46,18,46,74,46,18][i]}" width="23" height="23" rx="6" fill="${['#d6459a','#f59a1b','#2b6fd6','#e2382b','#7b4fc4','#1f9e8c','#ffc62b'][i]}"/>`).join('')+'<path d="M12 112H198" stroke="#d6459a" stroke-width="5" stroke-linecap="round"/>'},
+ kata:{t:'かたちと かずの パズル',d:'かたちを まわして、ならべて、ぴったり はめよう。',
+  art:'<rect width="210" height="130" fill="#e7dcfa"/><path d="M30 105L75 30L120 105z" fill="#7b4fc4"/><rect x="108" y="62" width="44" height="44" fill="#ffc62b"/><path d="M152 106V34l36 72z" fill="#e2382b"/>'}};
+const CARS=[
+ ['S','かがく','でんきや ひかりの ふしぎ','#e2382b','#a81f14',['kairo'],'<path d="M-52 0L-30 -46V-74h22v28L14 0z" fill="#dff6f4" stroke="#22304a" stroke-width="5" stroke-linejoin="round"/><path d="M-43 -10L-32 -32H-6L5 -10z" fill="#1f9e8c"/><circle cx="-24" cy="-88" r="7" fill="#1f9e8c"/><circle cx="-10" cy="-102" r="5" fill="#1f9e8c"/><circle cx="44" cy="-58" r="30" fill="#ffd93b" stroke="#22304a" stroke-width="5"/><path d="M34 -30h20v28H34z" fill="#8b979b" stroke="#22304a" stroke-width="5"/><path d="M36 -56l8 8l8 -8" fill="none" stroke="#d65a00" stroke-width="4"/>'],
+ ['T','テクノロジー','ロボットに めいれい しよう','#2b6fd6','#1c4f9e',['robo'],'<path d="M0 -92V-112" stroke="#22304a" stroke-width="6"/><circle cy="-116" r="9" fill="#e2382b"/><rect x="-48" y="-92" width="96" height="66" rx="20" fill="#d9e3ea" stroke="#22304a" stroke-width="5"/><rect x="-36" y="-78" width="72" height="36" rx="12" fill="#22304a"/><circle cx="-16" cy="-60" r="8" fill="#6ff0ff"/><circle cx="16" cy="-60" r="8" fill="#6ff0ff"/><rect x="-32" y="-26" width="64" height="26" fill="#a9bac6" stroke="#22304a" stroke-width="5"/><path d="M34 -14Q66 -20 64 -52" fill="none" stroke="#22304a" stroke-width="9" stroke-linecap="round"/><circle cx="64" cy="-56" r="10" fill="#ffd93b" stroke="#22304a" stroke-width="4"/>'],
+ ['E','ものづくり','ためして なおして つくる','#f59a1b','#bd6c00',['koro'],(()=>{const g=(x,y,r,c,n)=>`<g transform="translate(${x} ${y})"><g class="wh"><circle r="${r+9}" fill="none" stroke="${c}" stroke-width="13" stroke-dasharray="${(Math.PI*(r+9)/n).toFixed(2)}"/><circle r="${r}" fill="${c}"/><circle r="${r*.4}" fill="#fffaf0"/><circle cy="${-r*.7}" r="4" fill="#fffaf0"/></g></g>`;return g(-26,-44,30,'#1f9e8c',9)+g(36,-76,20,'#e2382b',7)+'<path d="M18 -6L70 -30" stroke="#8a521b" stroke-width="10" stroke-linecap="round"/><circle cx="60" cy="-44" r="12" fill="#7b4fc4"/>'})()],
+ ['A','アート','おとと いろで あそぼう','#d6459a','#9c2a6d',['oto'],'<path d="M-62 -38C-62 -92 26 -100 30 -52C32 -34 6 -42 4 -24C2 -6 -12 0 -26 0C-48 0 -62 -14 -62 -38z" fill="#f3c98b" stroke="#22304a" stroke-width="5"/><circle cx="-40" cy="-48" r="8" fill="#e2382b"/><circle cx="-20" cy="-66" r="8" fill="#2b6fd6"/><circle cx="6" cy="-64" r="8" fill="#ffd93b"/><circle cx="-34" cy="-22" r="8" fill="#1f9e8c"/><path d="M40 -14V-86L68 -94V-24" fill="none" stroke="#22304a" stroke-width="7" stroke-linejoin="round"/><ellipse cx="32" cy="-12" rx="12" ry="9" fill="#22304a"/><ellipse cx="60" cy="-21" rx="12" ry="9" fill="#22304a"/>'],
+ ['M','さんすう','かたちと かずの パズル','#7b4fc4','#543092',['kata'],'<path d="M-64 0L-30 -62L4 0z" fill="#ffd93b" stroke="#22304a" stroke-width="5" stroke-linejoin="round"/><rect x="8" y="-52" width="52" height="52" rx="4" fill="#1f9e8c" stroke="#22304a" stroke-width="5"/><circle cx="34" cy="-80" r="26" fill="#e2382b" stroke="#22304a" stroke-width="5"/><path d="M34 -92v24M22 -80h24" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M-40 -90h20M-40 -78h20" stroke="#fff" stroke-width="6" stroke-linecap="round"/>']];
+/* けしき */
+const wheel=(x,y,r)=>`<g transform="translate(${x} ${y})"><g class="wh"><circle r="${r}" fill="${K}"/><circle r="${r*.68}" fill="#c9d3da"/><path d="M0 ${-r*.68}V${r*.68}M${-r*.68} 0H${r*.68}" stroke="${K}" stroke-width="5"/><circle r="${r*.25}" fill="#e2382b"/></g></g>`;
+const cloud=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path class="cloud" d="M0 0a26 26 0 0 1 8-50a40 40 0 0 1 74-8a32 32 0 0 1 46 26a17 17 0 0 1-4 32z" fill="#fff"/></g>`;
+const tree=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-6" y="-20" width="12" height="24" fill="#8a521b"/><circle cy="-46" r="34" fill="#2c8f56"/><path d="M-34 -46a34 34 0 0 1 50 -30a40 40 0 0 0 -30 62a34 34 0 0 1 -20 -32" fill="#57b56c"/></g>`;
+let s=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fb8e6"/><stop offset="1" stop-color="#c8f0ef"/></linearGradient></defs><rect width="1200" height="560" fill="url(#sk)"/>
+<circle cx="1080" cy="86" r="52" fill="#ffe25c"/><circle cx="1080" cy="86" r="72" fill="#ffe25c" opacity=".35"/>${cloud(420,110,1)}${cloud(760,76,.8)}
+<path d="M0 330Q150 210 320 310T680 290T1010 300T1200 270V560H0z" fill="#9bdcae"/><path d="M0 400Q220 290 460 390T900 370T1200 380V560H0z" fill="#6cc684"/>${tree(520,402,.9)}${tree(910,392,1)}${tree(20,420,1.1)}
+<rect y="478" width="1200" height="82" fill="#e9b44c"/><path d="M0 478H1200" stroke="#cf9730" stroke-width="6"/>
+${Array.from({length:31},(_,i)=>`<rect x="${i*40+4}" y="512" width="22" height="18" rx="3" fill="#8a521b"/>`).join('')}<rect y="506" width="1200" height="9" fill="#56657a"/>
+${[0,1.3,2.6].map(d=>`<g transform="translate(88 196)"><path class="puff" style="animation-delay:${d}s" d="M-30 14a20 20 0 0 1 4-38a28 28 0 0 1 52-2a21 21 0 0 1 4 40z" fill="#fff"/></g>`).join('')}
+<g id="loco" style="cursor:pointer"><path d="M20 482L4 508H66V470z" fill="#b22318"/><rect x="40" y="318" width="142" height="118" rx="46" fill="${K}"/><rect x="40" y="330" width="142" height="16" rx="8" fill="#4b618b"/><path d="M68 322V250H108V322z" fill="${K}"/><path d="M56 238H120L110 262H66z" fill="#e2382b"/><path d="M134 318a20 20 0 0 1 40 0z" fill="#ffc62b"/><rect x="154" y="272" width="86" height="168" rx="8" fill="#e2382b"/><path d="M142 252H252V276H142z" fill="${K}"/><rect x="172" y="294" width="50" height="50" rx="8" fill="#c8f0ef"/><path d="M172 334L212 294h10v8L182 344h-10z" fill="#fff" opacity=".7"/><rect x="30" y="434" width="214" height="28" rx="8" fill="#b22318"/><circle cx="48" cy="376" r="23" fill="#ffe25c" stroke="#fff" stroke-width="5"/><path d="M80 384a10 10 0 0 1 20 0M112 384a10 10 0 0 1 20 0M88 402q18 18 36 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>${wheel(76,476,30)}${wheel(142,476,30)}${wheel(212,468,38)}</g>`;
+CARS.forEach(([l,n,,c,dk,,art],i)=>{const x=264+i*187;s+=`<path d="M${x-22} 456H${x+4}" stroke="${K}" stroke-width="9"/>
+<g class="car" data-c="${i}" role="button" tabindex="0" aria-label="${l} ${n}"><g><rect x="${x}" y="200" width="170" height="306" fill="transparent"/><g transform="translate(${x+85} 326)"><g class="bob" style="animation-delay:${-i*.45}s">${art}</g></g>
+<path class="edge" d="M${x} 322H${x+170}V440a16 16 0 0 1-16 16H${x+16}a16 16 0 0 1-16-16z" fill="${c}"/><path d="M${x} 440v-16H${x+170}v16a16 16 0 0 1-16 16H${x+16}a16 16 0 0 1-16-16z" fill="${dk}"/><rect x="${x-7}" y="314" width="184" height="16" rx="8" fill="#ffc62b"/>
+<text x="${x+85}" y="414" text-anchor="middle" font-size="92" font-weight="900" fill="#fff">${l}</text><text x="${x+85}" y="448" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">${n}</text>${wheel(x+38,480,26)}${wheel(x+132,480,26)}</g></g>`});
+$('scene').innerHTML=s;
+
+const badge=(a,p)=>{const q=get(a.key)?.players?.[p];return q?Array.from({length:a.n},(_,r)=>Array.from({length:a.per},(_,k)=>r*a.per+k).every(i=>q.done?.includes(i))).filter(Boolean).length:0};
+const played=Object.values(APPS).filter(a=>a.src);
+function badges(){const t=[0,1].map(p=>played.reduce((n,a)=>n+badge(a,p),0)),all=played.reduce((n,a)=>n+a.n,0);$('badges').textContent=`あつめた バッジ　1ばんさん ${t[0]}こ　2ばんさん ${t[1]}こ（ぜんぶで ${all}こ）`}
+function open(i){const[l,n,d,c,,apps]=CARS[i];$('ct').style.background=c;$('cl').textContent=l;$('cn').textContent=n;$('cd').textContent=d;
+ $('apps').innerHTML=apps.map(k=>{const a=APPS[k];return`<${a.src?'button':'div'} class="app ${a.src?'':'soon'}" data-a="${k}"><svg viewBox="0 0 210 130" aria-hidden="true">${a.art}</svg><span><h3>${a.t}</h3><p>${a.d}</p><em style="background:${c}">${a.src?'あそぶ':'もうすぐ とうちゃく'}</em></span></${a.src?'button':'div'}>`}).join('');$('car').showModal()}
+let actx;function toot(){try{actx??=new(window.AudioContext||webkitAudioContext)();const t=actx.currentTime;for(const[o,l]of[[0,.18],[.26,.55]])for(const f of[523,659,784]){const w=actx.createOscillator(),g=actx.createGain();w.type='triangle';w.frequency.value=f;g.gain.setValueAtTime(0,t+o);g.gain.linearRampToValueAtTime(.07,t+o+.03);g.gain.linearRampToValueAtTime(0,t+o+l);w.connect(g).connect(actx.destination);w.start(t+o);w.stop(t+o+l)}}catch{}}
+const tap=g=>{g.classList.remove('go');void g.getBoundingClientRect();g.classList.add('go');toot();setTimeout(()=>{g.classList.remove('go');open(+g.dataset.c)},matchMedia('(prefers-reduced-motion:reduce)').matches?0:420)};
+$('scene').addEventListener('click',e=>{const g=e.target.closest('.car');if(g)tap(g);else if(e.target.closest('#loco'))toot()});
+$('scene').addEventListener('keydown',e=>{const g=e.target.closest('.car');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();tap(g)}});
+$('shut').onclick=()=>$('car').close();$('car').addEventListener('click',e=>{if(e.target==$('car'))$('car').close();const b=e.target.closest('button.app');if(b)location.hash=b.dataset.a});
+function route(){const k=location.hash.slice(1),a=APPS[k],f=$('play').querySelector('iframe');
+ if(a?.src){if(f?.dataset.k==k)return;f?.remove();$('car').close();$('pn').textContent=a.t;const n=document.createElement('iframe');n.src=a.src;n.title=a.t;n.dataset.k=k;$('play').append(n);$('play').classList.add('on')}
+ else{f?.remove();$('play').classList.remove('on');badges()}}
+$('home').onclick=()=>{location.hash='eki'};addEventListener('hashchange',route);route();badges();
+}
+</script>
+</body>
+</html>

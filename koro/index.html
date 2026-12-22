@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ころころ そうち</title>
+<meta name="claude:search" content="小学生向けの、玉ころがし装置づくりあそび。坂、トランポリン、ドミノ、せんぷうき、シーソーを置いてスタートを押すと、玉がころがってカップを目指す。4ランク12ステージとバッジ、2人ぶんの記録、自由に作るモードつき。黄色い木のおもちゃのような見た目の、連鎖反応マシンの物理パズル、STEAM教材。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{color-scheme:light;--sun:#ffc62b;--dk:#e39a00;--ink:#2b2320;--wall:#fffaf0;--teal:#0e7f86;--red:#e2382b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sun);color:var(--ink);font:500 17px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow-x:clip}
+button{font:inherit;font-weight:800;color:inherit;border:0;cursor:pointer;min-height:48px;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{min-height:100%;max-width:1240px;margin:auto;padding:12px 16px 16px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-content:center}
+header,.now{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+h1{font-size:clamp(24px,3.4vw,34px);line-height:1.1;margin:0;font-weight:800;flex:1 1 auto}
+#who,#dots{display:flex;gap:8px}
+#who button,#open{border-radius:24px;padding:0 16px;background:var(--dk)}
+#who button[aria-pressed=true]{background:var(--ink);color:#fff}
+#open{background:#fff}
+#dots button{width:48px;padding:0;border-radius:50%;background:var(--wall);font-size:20px}
+.done{background:var(--teal)!important;color:#fff}
+#dots button[aria-pressed=true]{box-shadow:0 0 0 4px var(--ink)}
+#goal{margin:0;font-weight:800;font-size:19px;flex:1 1 300px}#goal small{display:block;font-weight:500;font-size:16px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>ころころ そうち</h1><div id="who" role="group" aria-label="あそぶ ひと"></div><button id="open">ステージを えらぶ</button></header>
+<div class="now"><p id="goal"></p><div id="dots" role="group" aria-label="この ランクの ステージ"></div></div>
+<style>
+.play{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 124px;width:100%;max-width:calc((100vh - 330px)*1.5625 + 136px);min-width:min(100%,560px);margin:auto}
+#board{display:block;width:100%;aspect-ratio:1000/640;touch-action:none;border-radius:20px;background:var(--wall);box-shadow:0 0 0 6px #b9742f,0 8px 0 6px #8a521b;align-self:start}
+#tray{display:grid;gap:8px;align-content:start}
+#tray button{background:var(--wall);border-radius:16px;padding:3px 4px;touch-action:none;display:grid;justify-items:center;font-size:14px;line-height:1.3}
+#tray svg{width:78px;height:36px;pointer-events:none}
+#tray b{color:var(--teal)}
+@media(max-width:640px){.play{grid-template-columns:minmax(0,1fr);max-width:none;min-width:0;gap:16px}#tray{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}#tray svg{width:100%}#tray button{font-size:13px}}
+.wind{stroke-dasharray:26 34;animation:w .5s linear infinite}@keyframes w{to{stroke-dashoffset:-60}}
+#say{border-radius:18px;padding:10px 18px;background:var(--wall);min-height:74px;display:grid;align-content:center;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;margin-top:6px}
+#say b{font-size:20px;line-height:1.3;font-weight:800}#say b,#say span{grid-column:1}
+#say.on{background:var(--teal);color:#fff}
+#next{grid-column:2;grid-row:1/3;align-self:center;border-radius:16px;padding:0 22px;background:#fff;color:var(--ink)}#next[hidden]{display:none}
+.tools{display:flex;flex-wrap:wrap;gap:10px}
+.tools button{flex:1 1 104px;border-radius:16px;background:#fff;box-shadow:0 4px 0 var(--dk);padding:0 6px}
+.tools #run{flex:2 1 190px;background:var(--red);color:#fff;font-size:21px;box-shadow:0 4px 0 #9c1d13}
+</style>
+<div class="play"><svg id="board" viewBox="0 0 1000 640" role="application" aria-label="そうちを つくる かべ"></svg><div id="tray" role="group" aria-label="ぶひん"></div></div>
+<div id="say" role="status"><b></b><span></span><button id="next" hidden>つぎへ</button></div>
+<div class="tools"><button id="run">スタート</button><button id="left">ひだりに まわす</button><button id="right">みぎに まわす</button><button id="del">けす</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
+</main>
+<style>
+dialog{border:0;padding:0;margin:auto;width:min(680px,calc(100% - 24px));max-height:calc(100% - 24px);border-radius:24px;background:var(--wall);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(43,35,32,.7)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 8px}
+h2{margin:0;font-size:26px;line-height:1.2;font-weight:800}
+.x{border-radius:16px;padding:0 18px;background:var(--red);color:#fff}
+.rank{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:6px 14px;padding:10px 20px;border-top:2px solid #f0dfb8}
+.rank>svg{width:64px}.rank b{display:block;font-weight:800;font-size:18px;line-height:1.3}.rank small{font-size:15px}
+.rank div{display:flex;gap:8px}.rank button{width:52px;height:52px;padding:0;border-radius:50%;background:var(--sun);font-size:20px}
+.free{padding:12px 20px 20px;border-top:2px solid #f0dfb8}.free button{width:100%;border-radius:16px;background:var(--ink);color:#fff}
+#up{text-align:center;padding:24px}#up svg{width:min(210px,60vw)}#up p{margin:8px 0 18px}
+@media(max-width:560px){.rank{grid-template-columns:52px minmax(0,1fr)}.rank>svg{width:52px}.rank div{grid-column:1/3}}
+#ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:9;display:none;overflow:visible}
+</style>
+<dialog id="map" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="12">じゆうに つくる</button></div></dialog>
+<dialog id="up" aria-label="ランククリア"><div id="medal"></div><h2 id="uph"></h2><p id="upp"></p><button class="x" id="upok">つぎへ すすむ</button></dialog>
+<script src="matter.min.js"></script>
+<script src="sim.js"></script>
+<script>
+{
+const {ST,SIZE,CUP,FLOOR,FAN,stand,build}=Koro,$=i=>document.getElementById(i),KEY='koro-souchi-v1',FREE=12;
+const NAMES={ramp:'さか',tramp:'トランポリン',domino:'ドミノ',fan:'せんぷうき',saw:'シーソー'};
+const RANKS=[['さか みならい','ころがす むきと いきおい','#d9772b'],['ジャンプ めいじん','はねる むきを よそうする','#d6455d'],['ドミノ はかせ','ちからを つぎへ つたえる','#0e7f86'],['はつめい マスター','かぜと、くみあわせ','#7b5bb0']];
+const fresh=()=>({m:0,done:[],boards:{}});
+let A={v:1,p:0,players:[fresh(),fresh()]},P=A.players[0],parts=[],sel=-1,hist=[],drag=null,sim=null,raf=0,trail=[],over=false;
+const free=i=>i==FREE||i==0||P.done.includes(i)||P.done.includes(i-1),rankOf=i=>i/3|0,has=r=>[0,1,2].every(k=>P.done.includes(r*3+k));
+const save=()=>{P.boards[P.m]=parts;try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
+const left=k=>ST[P.m].p[k]-parts.filter(p=>p.k==k).length;
+
+/* 絵（中心が 0,0） */
+const ART={
+ ramp:'<rect x="-110" y="-8" width="220" height="16" rx="8" fill="#b9742f"/><rect x="-110" y="-8" width="220" height="6" rx="3" fill="#e0a25a"/><circle cx="-92" cy="1" r="4" fill="#6f4215"/><circle cx="92" cy="1" r="4" fill="#6f4215"/>',
+ tramp:'<path d="M-46 11L-54 26M46 11L54 26M-20 0v11M0 0v11M20 0v11" stroke="#2b2320" stroke-width="5" stroke-linecap="round"/><rect x="-60" y="1" width="120" height="10" rx="5" fill="#2b2320"/><rect x="-60" y="-11" width="120" height="11" rx="5.5" fill="#e2382b"/><rect x="-50" y="-9" width="100" height="3" rx="1.5" fill="#ff9a8c"/>',
+ domino:'<rect x="-8" y="-42" width="16" height="84" rx="4" fill="#0e7f86"/><rect x="-8" y="-42" width="6" height="84" rx="3" fill="#48b4b6"/><circle cx="1" cy="-20" r="4" fill="#fff"/><circle cx="1" cy="20" r="4" fill="#fff"/>',
+ fan:'<rect x="-32" y="-32" width="50" height="64" rx="14" fill="#7b5bb0"/><rect x="-32" y="-32" width="18" height="64" rx="9" fill="#9d82cc"/><path d="M18 -32Q36 0 18 32z" fill="#efe8fb" stroke="#4d3580" stroke-width="4"/><path d="M22 -20L22 20M27 -8V8" stroke="#4d3580" stroke-width="3"/>',
+ saw:'<rect x="-120" y="-7" width="240" height="14" rx="7" fill="#d6455d"/><rect x="-120" y="-7" width="240" height="5" rx="2.5" fill="#f28c9d"/><circle r="8" fill="#2b2320"/>'};
+const BALL=c=>`<circle r="16" fill="${c[0]}"/><path d="M-16 0A16 16 0 0 0 16 0A20 20 0 0 1 -16 0" fill="${c[1]}"/><circle cx="-5" cy="-6" r="4.5" fill="#fff" opacity=".85"/>`,RED=['#e2382b','#a81f14'],YEL=['#f5b400','#b98000'];
+const tf=(x,y,a)=>`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)})`;
+const medal=(i,on)=>`<svg viewBox="0 0 100 100" role="img" aria-label="${on?'バッジ':'まだ もらっていない バッジ'}">${on?`<path d="M30 55L20 96L36 88L46 98L50 62zM70 55L80 96L64 88L54 98L50 62z" fill="#e2382b"/><circle cx="50" cy="42" r="38" fill="${RANKS[i][2]}"/><circle cx="50" cy="42" r="29" fill="#ffc62b"/><g transform="translate(50 42) scale(1.1)">${BALL(RED)}</g>`:'<circle cx="50" cy="46" r="36" fill="none" stroke="#cdb888" stroke-width="5" stroke-dasharray="9 8"/>'}</svg>`;
+
+function scene(){const st=ST[P.m];let s='<defs><pattern id="peg" width="50" height="50" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="3" fill="#ecdfc4"/></pattern><clipPath id="cl"><rect width="1000" height="640" rx="26"/></clipPath></defs><g clip-path="url(#cl)"><rect width="1000" height="640" fill="url(#peg)"/>';
+ s+=`<rect y="${FLOOR}" width="1000" height="40" fill="#b9742f"/><rect y="${FLOOR}" width="1000" height="8" fill="#e0a25a"/>`;
+ for(const[x,y,w,h,a=0]of st.f)s+=`<g transform="${tf(x,y,a)}"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="5" fill="#6d6259"/><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${Math.min(6,h/3)}" rx="3" fill="#a3978b"/></g>`;
+ if(!sim&&trail.length>1)s+=`<path d="M${trail.map(p=>p.join(' ')).join('L')}" fill="none" stroke="#e2382b" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" opacity=".55"/>`;
+ parts.forEach((p,i)=>{if(p.k=='fan'){const c=[20,-20,0];s+=`<g transform="${tf(p.x,p.y,p.a)}" stroke="#7b5bb0" stroke-width="5" stroke-linecap="round" opacity="${sim?.65:.3}">${c.map((y,j)=>`<path class="${sim?'wind':''}" d="M${46+j*8} ${y}H${FAN-90+j*20}" ${sim?'':'stroke-dasharray="26 34"'}/>`).join('')}</g>`}
+  if(p.k=='saw')s+=`<path d="M${p.x} ${p.y}l-26 48h52z" fill="#2b2320"/>`});
+ parts.forEach((p,i)=>{if(drag?.i===i&&drag.out)return;s+=`<g id="b${i}" transform="${tf(p.x,p.y,p.a)}">${i==sel&&!sim?`<rect x="${-SIZE[p.k][0]/2-9}" y="${-SIZE[p.k][1]/2-9}" width="${SIZE[p.k][0]+18}" height="${SIZE[p.k][1]+18}" rx="14" fill="none" stroke="#1587d6" stroke-width="5" stroke-dasharray="10 7"/>`:''}${ART[p.k]}</g>`});
+ const q=parts[sel];if(q&&!sim&&q.k!='domino'){const[kx,ky]=knob(q);s+=`<path d="M${q.x} ${q.y}L${kx} ${ky}" stroke="#1587d6" stroke-width="4" stroke-dasharray="4 7"/><circle cx="${kx}" cy="${ky}" r="25" fill="#1587d6"/><path d="M${kx-10} ${ky+5}A11 11 0 1 1 ${kx+9} ${ky+7}M${kx+15} ${ky-1}L${kx+9} ${ky+8}L${kx} ${ky+3}" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`}
+ const [bx,by]=st.ball;if(!sim)s+=`<circle cx="${bx}" cy="${by}" r="25" fill="none" stroke="#e2382b" stroke-width="4" stroke-dasharray="6 7"/>`;
+ s+=`<g id="ball" transform="${tf(bx,by,0)}">${BALL(RED)}</g>`;if(st.ball2)s+=`<g id="ball2" transform="${tf(...st.ball2,0)}">${BALL(YEL)}</g>`;
+ if(st.cup){const[x,y]=st.cup,w=CUP.w/2,h=CUP.h;s+=`<path d="M${x-w-5} ${y-h}h10v${h-8}h${CUP.w-10}v${8-h}h10v${h}h${-CUP.w-10}z" fill="#0e7f86"/><path d="M${x-w+5} ${y-h+14}h${CUP.w-10}v${h-22}h${10-CUP.w}z" fill="#0e7f86" opacity=".22"/><path d="M${x} ${y-h-52}v28m-12 -11l12 12l12 -12" fill="none" stroke="${st.ball2?'#c98d00':'#e2382b'}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`}
+ if(st.bell){const[x,y]=st.bell;s+=`<g id="bell"><path d="M${x} ${y-120}V${y-20}" stroke="#2b2320" stroke-width="4"/><path d="M${x-24} ${y+14}Q${x-16} ${y+6} ${x-16} ${y-8}A16 16 0 0 1 ${x+16} ${y-8}Q${x+16} ${y+6} ${x+24} ${y+14}z" fill="#f5b400" stroke="#8a5f00" stroke-width="3"/><circle cx="${x}" cy="${y+18}" r="6" fill="#8a5f00"/></g>`}
+ $('board').innerHTML=s+'</g>'}
+const knob=p=>{const d=SIZE[p.k][0]/2+48,r=p.a*Math.PI/180,o=x=>x<26||x>974;let x=p.x+Math.cos(r)*d,y=p.y+Math.sin(r)*d;if(o(x)||y<26||y>614){x=p.x-Math.cos(r)*d;y=p.y-Math.sin(r)*d}return[x,y]};
+
+function ui(){const m=P.m,k=rankOf(m),st=ST[m],btn=i=>`<button data-m="${i}" class="${P.done.includes(i)?'done':''}" aria-pressed="${i==m}" ${free(i)?'':'disabled'} aria-label="ステージ${i+1}${P.done.includes(i)?' クリア':free(i)?'':' まだ ひらいていない'}">${i+1}</button>`;
+ $('dots').innerHTML=m<FREE?[0,1,2].map(i=>btn(k*3+i)).join(''):'';
+ $('goal').innerHTML=(m<FREE?`ランク${k+1}　ステージ${m+1}　`:'')+`${st.t}<small>${st.h}</small>`;
+ $('who').innerHTML=[0,1].map(i=>`<button data-p="${i}" aria-pressed="${i==A.p}">${i+1}ばんさん</button>`).join('');
+ $('ranks').innerHTML=RANKS.map((r,i)=>`<section class="rank">${medal(i,has(i))}<span><b>ランク${i+1}　${r[0]}</b><small>${r[1]}</small></span><div>${[0,1,2].map(j=>btn(i*3+j)).join('')}</div></section>`).join('');
+ const box={ramp:'-115 -34 230 68',tramp:'-75 -44 150 88',domino:'-75 -46 150 92',fan:'-60 -38 120 76',saw:'-125 -37 250 74'};
+ $('tray').innerHTML=Object.keys(st.p).map(t=>`<button data-k="${t}" ${left(t)>0&&!sim?'':'disabled'}><svg viewBox="${box[t]}" aria-hidden="true">${ART[t]}</svg><span>${NAMES[t]}</span><b>あと ${left(t)}</b></button>`).join('');
+ const p=parts[sel],no=!!sim||!p;$('left').disabled=$('right').disabled=no||p.k=='domino';$('del').disabled=no;$('undo').disabled=!!sim||!hist.length;$('clear').disabled=!!sim||!parts.length;
+ $('run').textContent=sim?'とめる':'スタート'}
+const draw=()=>{scene();ui()};
+function speak(c,t,d,n=false){$('say').className=c;$('say').children[0].textContent=t;$('say').children[1].textContent=d;$('next').hidden=!n}
+const intro=()=>speak('','ぶひんを おいて、スタート！','ぶひんは ゆびで はこべるよ。あおい まるを うごかすと、かたむきが かわるよ。');
+function change(f){hist.push(JSON.stringify(parts));if(hist.length>60)hist.shift();f();save();draw()}
+function go(m){stop();P.m=m;parts=P.boards[m]||[];sel=-1;hist=[];trail=[];draw();P.done.includes(m)?speak('on',`ステージ${m+1} クリアずみ`,ST[m].l,true):intro();save()}
+
+/* うごかす */
+function stop(){cancelAnimationFrame(raf);sim=null;over=false}
+function start(){if(sim){stop();draw();intro();return}
+ sel=-1;sim=build(ST[P.m],parts);trail=[];over=false;draw();speak('','ころころ…','たまの うごきを よく みてね。');
+ let last=performance.now(),acc=0;const s=sim,put=(id,b)=>$(id)?.setAttribute('transform',tf(b.position.x,b.position.y,b.angle*180/Math.PI));
+ const fr=t=>{if(sim!=s)return;acc+=Math.min(60,t-last);last=t;let r='';while(acc>=1000/60&&!over){acc-=1000/60;r=s.step();if(s.n%4==0&&trail.length<330)trail.push([s.ball.position.x|0,s.ball.position.y|0]);if(r)over=true}
+  put('ball',s.ball);if(s.ball2)put('ball2',s.ball2);s.bodies.forEach((b,i)=>put('b'+i,b));
+  if(over)return end(r,s);raf=requestAnimationFrame(fr)};raf=requestAnimationFrame(fr)}
+function end(r,s){const m=P.m,st=ST[m];
+ if(r=='win'){const first=m<FREE&&!P.done.includes(m);if(first)P.done.push(m);save();ui();$('run').textContent='もういちど';
+  speak('on',m<FREE?`ステージ${m+1} クリア！`:'せいこう！',st.l,m<FREE);if(first&&has(rankOf(m)))rankUp(rankOf(m));return}
+ stop();draw();const g=s.ball2||s.ball,x=g.position.x;let t='あかい てんてんは、たまが とおった みちだよ。';
+ if(st.ball2&&Math.abs(x-st.ball2[0])<20)t=s.bodies.some(b=>Math.abs(b.angle)>.6&&!b.isStatic)?'きいろい たまに とどいていないよ。さいごの ドミノを、たまの すぐ そばに おいてみよう。':'まだ ドミノが たおれていないよ。さいしょの ドミノを、あなの てまえに おいてみよう。';
+ else if(st.bell)t='ドミノの あいだが ひろすぎないかな？ あなの てまえにも 1こ おいてみよう。';
+ else if(st.cup){const d=x-st.cup[0];t=Math.abs(d)<150?'おしい！ あと すこしだけ うごかしてみよう。'+t:(d>0?'みぎへ いきすぎたみたい。':'ひだりに それたみたい。')+t}
+ speak('','もう いっかい ためそう',t)}
+function rankUp(k){$('medal').innerHTML=medal(k,true);$('uph').textContent=`ランク${k+1} クリア！`;$('upp').textContent=`「${RANKS[k][0]}」の バッジを てにいれた！`;$('up').showModal()}
+function next(){$('up').close();go(P.m<FREE-1?P.m+1:FREE)}
+
+/* ゆびの操作 */
+const pt=e=>{const r=$('board').getBoundingClientRect();return[(e.clientX-r.left)/r.width*1000,(e.clientY-r.top)/r.height*640]};
+const snap=v=>Math.round(v/5)*5,inside=(x,y)=>x>0&&x<1000&&y>0&&y<640;
+function place(p,x,y){p.x=Math.max(10,Math.min(990,snap(x)));if(p.k=='domino')for(const[a,,w,,r]of ST[P.m].f)if(!r&&w>100&&Math.abs(Math.abs(p.x-a)-w/2)<13)p.x=a+Math.sign(p.x-a)*(w/2-9);p.y=p.k=='domino'?stand(ST[P.m],p.x,y):Math.max(10,Math.min(590,snap(y)))}
+const hit=(x,y)=>{let best=-1,bd=1e9;parts.forEach((p,i)=>{const r=-p.a*Math.PI/180,dx=x-p.x,dy=y-p.y,u=Math.abs(dx*Math.cos(r)-dy*Math.sin(r)),v=Math.abs(dx*Math.sin(r)+dy*Math.cos(r)),[w,h]=SIZE[p.k],m=p.k=='domino'?12:24;
+  if(u<w/2+m&&v<h/2+m){const d=Math.max(0,u-w/2)+Math.max(0,v-h/2)+(p.k=='domino'?u*.1:0);if(d<=bd){bd=d;best=i}}});return best};
+$('board').addEventListener('pointerdown',e=>{if(drag||sim)return;e.preventDefault();const[x,y]=pt(e),q=parts[sel];
+ if(q&&q.k!='domino'){const[a,b]=knob(q);if(Math.hypot(x-a,y-b)<42){const near=Math.cos(q.a*Math.PI/180)*(a-q.x)+Math.sin(q.a*Math.PI/180)*(b-q.y);drag={id:e.pointerId,rot:true,i:sel,flip:near<0,was:JSON.stringify(parts)};return}}
+ const i=hit(x,y);sel=i;if(i>=0)drag={id:e.pointerId,i,dx:parts[i].x-x,dy:parts[i].y-y,sx:x,sy:y,was:JSON.stringify(parts)};draw()});
+$('tray').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled||drag||sim)return;const k=b.dataset.k,w=$('board').getBoundingClientRect().width/1000,[sw,sh]=SIZE[k];
+ drag={id:e.pointerId,k,cx:e.clientX,cy:e.clientY,moved:false};const g=$('ghost');g.setAttribute('viewBox',`${-sw/2} ${-sh/2} ${sw} ${sh}`);g.style.width=sw*w+'px';g.style.height=sh*w+'px';g.innerHTML=ART[k];drag.gw=sw*w/2;drag.gh=sh*w/2});
+const newPart=(k,x,y)=>change(()=>{const p={k,x:0,y:0,a:k=='ramp'?20:0};place(p,x,y);parts.push(p);sel=parts.length-1});
+addEventListener('pointermove',e=>{const d=drag;if(!d||e.pointerId!=d.id)return;const[x,y]=pt(e);
+ if(d.k){if(Math.hypot(e.clientX-d.cx,e.clientY-d.cy)>8)d.moved=true;if(d.moved){const g=$('ghost');g.style.display='block';g.style.transform=`translate(${e.clientX-d.gw}px,${e.clientY-d.gh}px)`}return}
+ const p=parts[d.i];
+ if(d.rot){let a=Math.atan2(y-p.y,x-p.x)*180/Math.PI+(d.flip?180:0);a=snap(a);if(a>180)a-=360;p.a=a;d.moved=true}
+ else{if(!d.moved&&Math.hypot(x-d.sx,y-d.sy)<8)return;d.moved=true;d.out=!inside(x,y);if(!d.out)place(p,x+d.dx,y+d.dy)}
+ scene()});
+function drop(e,cancel){const d=drag;if(!d||e.pointerId!=d.id)return;drag=null;$('ghost').style.display='none';const[x,y]=pt(e);
+ if(d.k){if(cancel)return;if(!d.moved){const n=parts.length;newPart(d.k,d.k=='domino'?480+n*60:500,250+(n%4)*30)}else if(inside(x,y))newPart(d.k,x,y);return}
+ if(cancel){parts=JSON.parse(d.was);draw();return}
+ if(d.moved){hist.push(d.was);if(d.out){parts.splice(d.i,1);sel=-1}save()}draw()}
+addEventListener('pointerup',e=>drop(e));addEventListener('pointercancel',e=>drop(e,true));
+$('tray').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail==0)newPart(b.dataset.k,500,250)});
+const turn=n=>change(()=>{const p=parts[sel];p.a+=n;if(p.a>180)p.a-=360;if(p.a<=-180)p.a+=360});
+$('left').onclick=()=>turn(-5);$('right').onclick=()=>turn(5);
+$('del').onclick=()=>change(()=>{parts.splice(sel,1);sel=-1});
+$('undo').onclick=()=>{parts=JSON.parse(hist.pop());sel=-1;save();draw()};
+$('clear').onclick=()=>change(()=>{parts=[];sel=-1;trail=[]});
+$('run').onclick=()=>{if(over){stop();draw()}start()};
+const pick=e=>{const b=e.target.closest('[data-m]');if(b){$('map').close();go(+b.dataset.m)}};
+$('dots').addEventListener('click',pick);$('map').addEventListener('click',pick);
+$('open').onclick=()=>$('map').showModal();$('shut').onclick=()=>$('map').close();$('next').onclick=$('upok').onclick=next;
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){save();A.p=+b.dataset.p;P=A.players[A.p];go(P.m)}});
+document.body.insertAdjacentHTML('beforeend','<svg id="ghost"></svg>');
+const boot=d=>{let g=d?.players?d:null;if(!g)try{g=JSON.parse(localStorage.getItem(KEY))}catch{}if(g?.players?.length==2)A=g;P=A.players[A.p];go(P.m)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>A);hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>
