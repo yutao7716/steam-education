@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ならべかえ とっきゅう</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="stylesheet" href="../kyotsu/shell.css">
+<style>.tap.hint{pointer-events:auto}
+:root{--bg:#3a5bb0;--dk:#22397a}.play{grid-template-columns:minmax(0,1fr)}#board{background:#cfeaf2;border-radius:14px}
+#board text{font-weight:800;text-anchor:middle;pointer-events:none}.tap{cursor:pointer}.car{transition:transform .32s ease-in-out}.tap:focus-visible{outline:4px solid #ffd23f}
+@media (prefers-reduced-motion:reduce){.car{transition:none}}
+@media(max-width:700px),(orientation:portrait) and (max-width:900px){.play{grid-template-rows:minmax(0,1fr)}}
+@media(max-width:560px){main{height:auto}.play{flex:none;grid-template-rows:300px}}</style>
+</head>
+<body>
+<main>
+<div class="play"><div class="panel"><svg id="board" viewBox="0 0 1000 560" role="group" aria-label="れっしゃ"></svg></div></div>
+<div class="tools"><button class="main" id="run"></button><button id="cmp">くらべる</button><button id="swp">いれかえる</button><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
+</main>
+<script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script>
+{
+const RANKS=['となりと いれかえ','すきな 2つ','ひきこみせん','ひっくりかえし','くらべて さがす',
+ 'ながい れっしゃ','2本の ひきこみせん','おもい じゅんに','いれかえ きかい','ならべかえ マスター'];
+const COL=['#e2382b','#f08a1c','#d9a400','#2f9e57','#1590a8','#2b6fd6','#7b4fc4','#c93f8c'],ABC='あいうえおか';
+const N=NARABE;let st,m,s,sel=[],hist=[],timer=0,made='';
+const free=()=>m==App.FREE,T=()=>st.type,row=()=>['adj','any','flip'].includes(T());
+const shuffle=n=>{const a=Array.from({length:n},(_,i)=>i+1);for(let i=n;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+/* はじめから 左に いちばん おもい ものが いる ならびは つくらない */
+const weights=()=>{let w;do w=shuffle(st.n);while(w[0]==st.n);return w};
+const fresh=()=>row()?{q:[...st.q],used:0}:T()=='yard'?N.yardStart(st):T()=='hide'?{w:weights(),q:Array.from({length:st.n},(_,i)=>i),log:[]}:{at:[]};
+const train=(v,w,h=74,t=v)=>`<rect x="${-w/2+4}" y="${-h/2}" width="${w-8}" height="${h}" rx="13" fill="${COL[v-1]}" stroke="#22304a" stroke-width="4"/><rect x="${-w/2+4}" y="${-h/2+8}" width="${w-8}" height="8" fill="#fff" opacity=".5"/><text y="${h*.22}" font-size="${h*.55}" fill="#fff">${t}</text>`;
+const wheels=(w,h=74)=>`<circle cx="${-w*.26}" cy="${h/2+7}" r="11" fill="#22304a"/><circle cx="${w*.26}" cy="${h/2+7}" r="11" fill="#22304a"/>`;
+const rail=(x1,x2,y)=>`<path d="M${x1} ${y}H${x2}" stroke="#8a521b" stroke-width="12" stroke-dasharray="14 12"/><path d="M${x1} ${y-5}H${x2}" stroke="#56657a" stroke-width="6"/>`;
+const loco=(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-52" y="-22" width="64" height="50" rx="18" fill="#22304a"/><rect x="-42" y="-50" width="18" height="30" fill="#22304a"/><rect x="0" y="-46" width="50" height="76" rx="8" fill="#e2382b"/><rect x="12" y="-34" width="26" height="24" rx="5" fill="#cfeef7"/><rect x="-4" y="-54" width="58" height="12" rx="5" fill="#22304a"/><circle cx="-34" cy="36" r="13" fill="#56657a"/><circle cx="-4" cy="36" r="13" fill="#56657a"/><circle cx="30" cy="36" r="13" fill="#56657a"/></g>`;
+const btn=(d,x,y,w,t,dis,col='#ffd23f',h=54)=>`<g class="tap" ${dis?'opacity=".35"':`role="button" tabindex="0" data-do="${d}"`} aria-label="${t}" transform="translate(${x} ${y})"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="${h/2}" fill="${col}" stroke="#22304a" stroke-width="4"/><text y="9" font-size="25" fill="#22304a">${t}</text></g>`;
+/* くるまは つくりなおさずに うごかす（すべる うごきの ため） */
+function put(id,x,y,html,k=1,extra=''){let e=$('c'+id);if(!e){e=document.createElementNS('http://www.w3.org/2000/svg','g');e.id='c'+id;e.setAttribute('class','car');$('cars').append(e)}
+ if(e.dataset.h!=html+extra){e.innerHTML=html;e.dataset.h=html+extra;for(const a of['data-do','role','tabindex','aria-label'])e.removeAttribute(a);if(extra){e.setAttribute('data-do',extra);e.setAttribute('role','button');e.setAttribute('tabindex',0);e.setAttribute('aria-label',id+'ばん');e.classList.add('tap')}else e.classList.remove('tap')}
+ e.style.transform=`translate(${x}px,${y}px) scale(${k})`}
+const ring=(w,h)=>`<rect x="${-w/2-3}" y="${-h/2-7}" width="${w+6}" height="${h+14}" rx="19" fill="none" stroke="#22304a" stroke-width="12"/><rect x="${-w/2-3}" y="${-h/2-7}" width="${w+6}" height="${h+14}" rx="19" fill="none" stroke="#ffd23f" stroke-width="6"/>`;
+const big=(t,y=70,z=30)=>`<text x="500" y="${y}" font-size="${z}" fill="#22304a">${t}</text>`;
+function draw(){const key=m+T();if(made!=key){made=key;$('board').innerHTML='<g id="back"></g><g id="cars"></g><g id="top"></g>'}
+ let b='',t='';
+ if(row()){const n=s.q.length,w=Math.min(130,820/n),x0=150,y=300,left=st.max-s.used,done=N.sorted(s.q);b=rail(10,990,y+56)+loco(85,y)+big(`あと ${left}かい`,90,40)+big('ゴール：1 から じゅんばんに',140,24);
+  s.q.forEach((v,i)=>put(v,x0+w*(i+.5),y,wheels(w)+train(v,w)+(sel.includes(i)?ring(w-8,74):''),1,T()!='adj'&&!done&&left?`${T()}${i}`:''));
+  if(T()=='adj')for(let i=0;i<n-1;i++)t+=`<g class="tap" ${done||!left?'opacity=".35"':`role="button" tabindex="0" data-do="adj${i}"`} aria-label="${s.q[i]}と ${s.q[i+1]}を いれかえる" transform="translate(${x0+w*(i+1)} ${y+118})"><rect x="${-w/2}" y="-60" width="${w}" height="110" fill="transparent"/><path d="M0 -60V-30" stroke="#22304a" stroke-width="5"/><circle r="32" fill="#ffd23f" stroke="#22304a" stroke-width="4"/><path d="M-17 -7H15M7 -15l9 8l-9 8M17 9H-15M-7 1l-9 8l9 8" fill="none" stroke="#22304a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  if(T()=='flip'&&!done)s.q.forEach((_,i)=>{if(i)t+=`<path d="M${x0+8} ${y+86+i*12}H${x0+w*(i+1)-12}" stroke="${COL[i%8]}" stroke-width="5" opacity=".6"/>`})}
+ if(T()=='yard'){const w=92,h=56,yi=66,yo=500,X=k=>st.side==1?500:350+k*300,base=386;
+  b=rail(330,990,yi+42)+rail(10,990,yo+42)+loco(75,yo-2)+`<text x="178" y="${yi+10}" font-size="25" fill="#22304a">これから くる 車りょう</text>`;
+  for(let k=0;k<st.side;k++){b+=`<path d="M${X(k)-60} ${base-st.cap*h+6}V${base+34}H${X(k)+60}V${base-st.cap*h+6}" fill="#eaf4fb" stroke="#56657a" stroke-width="9" stroke-linejoin="round"/>`;
+   const y=base-60;t+=btn('in'+k,X(k)-128,y-56,112,'いれる',!s.in.length||s.side[k].length>=st.cap)+btn('out'+k,X(k)-128,y+16,112,'だす',!s.side[k].length,'#8fe3b0')}
+  s.in.forEach((v,i)=>put(v,385+i*w*.86,yi,wheels(w,h)+train(v,w,h),.86));s.side.forEach((l,k)=>l.forEach((v,i)=>put(v,X(k),base-i*h,train(v,w+8,h-4))));s.out.forEach((v,i)=>put(v,175+i*w,yo,wheels(w,h)+train(v,w,h)))}
+ if(T()=='hide'){const n=st.n,w=Math.min(130,800/n),x0=150,y=196,left=st.max-s.log.length;b=rail(10,990,y+60)+loco(85,y+2)+big(`くらべる：あと ${left}かい`,58,34)+big({top:'いちばん おもい ものを 左はしへ',top2:'左から 1ばん、2ばんに おもい もの',all:'左から おもい じゅんに'}[st.goal],100,24);
+  s.q.forEach((v,i)=>put(v+1,x0+w*(i+.5),y,wheels(w)+train(v+1,w,80,ABC[v])+(sel.includes(i)?ring(w-8,80):''),1,'hide'+i));
+  b+='<rect x="24" y="286" width="952" height="258" rx="22" fill="#fff" opacity=".75"/>'+(s.log.length?'':big('2つ タッチして「くらべる」を おそう',424,28));
+  s.log.forEach(([p,q],i)=>{const x=150+i%4*233,Y=362+(i/4|0)*122,last=i==s.log.length-1;b+=`<g transform="translate(${x} ${Y})">${last?'<rect x="-108" y="-56" width="216" height="112" rx="18" fill="#ffe58a"/>':''}<path d="M-64 24L64 -2" stroke="#22304a" stroke-width="7" stroke-linecap="round"/><path d="M0 11L-15 46H15z" fill="#7d6a4a"/><g transform="translate(-62 -4)">${train(p+1,58,46,ABC[p])}</g><g transform="translate(62 -30)">${train(q+1,58,46,ABC[q])}</g><text y="-14" font-size="30" fill="#e2382b">＞</text></g>`})}
+ if(T()=='net'){const{X,Y,R}=net(),q=s.show||N.netTests(st)[0];
+  for(let i=0;i<st.n;i++)b+=`<path d="M70 ${Y(i)}H930" stroke="#56657a" stroke-width="8" stroke-linecap="round"/>`;
+  for(let c=0;c<st.cols;c++)for(let g=0;g<st.n-1;g++){const on=s.at.includes(c+','+g),y=(Y(g)+Y(g+1))/2,d=(Y(g+1)-Y(g))/2;
+   b+=`<g class="tap" role="button" tabindex="0" data-do="net${c},${g}" aria-label="${c+1}だんめ、${g+1}と ${g+2}の せんの あいだ${on?'（きかいあり）':''}" transform="translate(${X(c)} ${y})"><rect x="${-R}" y="${-d+3}" width="${R*2}" height="${d*2-6}" fill="transparent"/>${on?`<rect x="-22" y="${-d-12}" width="44" height="${d*2+24}" rx="20" fill="#ffd23f" stroke="#22304a" stroke-width="4"/><path d="M0 ${d-10}V${-d+10}M-10 ${-d+22}L0 ${-d+10}L10 ${-d+22}" fill="none" stroke="#22304a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`:'<circle r="19" fill="#fff" stroke="#8fa0ba" stroke-width="4" stroke-dasharray="7 6"/><path d="M-8 0H8M0 -8V8" stroke="#8fa0ba" stroke-width="5" stroke-linecap="round"/>'}</g>`}
+  t=big(free()?`きかい ${s.at.length}こ`:`きかい ${s.at.length} / ${st.max}こ　　ためす ならび：${N.netTests(st).length}とおり`,38,28);
+  if(!timer)q.forEach((v,i)=>put(v,46,Y(i),train(v,66,50)))}
+ $('back').innerHTML=b;$('top').innerHTML=t;buttons()}
+const net=()=>{const gap=Math.min(120,440/(st.n-1)),y0=300-gap*(st.n-1)/2,dx=780/st.cols;return{X:c=>110+dx*(c+.5),Y:i=>y0+gap*i,R:Math.min(60,dx/2-2)}};
+function buttons(){const y=T();$('run').hidden=y!='hide'&&y!='net';$('run').textContent=y=='hide'?'できた！':timer?'とめる':'ためす';$('cmp').hidden=$('swp').hidden=y!='hide';$('cmp').disabled=sel.length!=2||s.log?.length>=st.max;$('swp').disabled=sel.length!=2;$('undo').disabled=!hist.length;$('undo').hidden=y=='hide';$('hint').hidden=free()}
+function halt(){clearTimeout(timer);timer=0}
+const store=()=>{const{show,...w}=s;App.keep(w)};
+function change(f){halt();hist.push(JSON.stringify(s));f();sel=[];store();draw()}
+function moved(i,k){const type=T();
+ if(type=='flip'&&k<2){App.say('それは もう 左はしだよ','2りょうめより 右を タッチしよう。');return}
+ change(()=>{s.q=type=='flip'?N.flip(s.q,k):N.swap(s.q,i,k);s.used++});
+ if(N.sorted(s.q))App.clear();else if(s.used>=st.max)App.say('もう いれかえられないよ','「もどす」で まえに もどって、ちがう やりかたを さがそう。');else App.say(`あと ${st.max-s.used}かい`,'つぎは どこを うごかす？')}
+function yard(t,k){const w=N.yardMove(s,[t,k],st.cap);if(!w)return;change(()=>s=w);
+ if(!N.yardOk(s)){App.say(`${s.out.length}ばんめは ${s.out.length}ごうの ばんだよ`,'「もどす」を おして、ほかの うごかしかたを さがそう。');return}
+ if(s.out.length==st.q.length)App.clear();else App.say('いいね',`つぎに 出すのは ${s.out.length+1}ごう。`)}
+function slot(k){if(s.at.includes(k)){change(()=>{s.at=s.at.filter(a=>a!=k);delete s.show});App.say('きかいを はずしたよ');return}
+ const[c,g]=k.split(',').map(Number);if(s.at.length>=st.max){App.say(`きかいは ${st.max}こまでだよ`,'おいた きかいを タッチすると はずれるよ。');return}
+ if([g-1,g+1].some(q=>s.at.includes(c+','+q))){App.say('そこには おけないよ','おなじ だんで、1本の せんに きかいを 2つは つなげないよ。');return}
+ change(()=>{s.at=[...s.at,k];delete s.show});App.say('きかいを おいたよ','「ためす」を おすと、れっしゃが 左から 右へ すすむよ。')}
+$('board').addEventListener('click',e=>{const d=e.target.closest('[data-do]')?.dataset.do;if(!d)return;const k=+d.replace(/\D/g,'');
+ if(d.startsWith('net'))slot(d.slice(3));else if(d.startsWith('adj'))moved(k,k+1);else if(d.startsWith('flip'))moved(0,k+1);else if(d.startsWith('in'))yard('in',k);else if(d.startsWith('out'))yard('out',k);
+ else{sel=sel.includes(k)?sel.filter(i=>i!=k):[...sel,k].slice(-2);if(T()=='any'&&sel.length==2)moved(...sel);else draw()}});
+$('board').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){const b=e.target.closest('[data-do]');if(b){e.preventDefault();b.dispatchEvent(new MouseEvent('click',{bubbles:true}))}}});
+$('cmp').onclick=()=>{let[a,b]=sel.map(i=>s.q[i]);if(s.log.some(l=>l.includes(a)&&l.includes(b))){App.say('それは もう くらべたよ','したの きろくを 見てみよう。');return}
+ if(s.w[a]<s.w[b])[a,b]=[b,a];change(()=>s.log.push([a,b]));App.say(`${ABC[a]} の ほうが おもい！`,`あと ${st.max-s.log.length}かい くらべられるよ。`)};
+$('swp').onclick=()=>{const[a,b]=sel;change(()=>s.q=N.swap(s.q,a,b))};
+/* くらべた きろくから、ならびが たしかに そうだと わかるか（たまたまの せいかいは クリアに しない） */
+function judge(){const{q,w,log}=s,n=q.length,k={top:1,top2:2,all:n-1}[st.goal],need=[];for(let i=0;i<k;i++)for(let j=i+1;j<n;j++)need.push([q[i],q[j]]);
+ const bad=need.find(([a,b])=>w[a]<w[b]&&N.knows(log,b,a));if(bad){App.say('あれ？ きろくと ちがうよ',`${ABC[bad[1]]} は ${ABC[bad[0]]} より おもいみたい。きろくを 見なおそう。`);return}
+ const yet=need.find(([a,b])=>!N.knows(log,a,b));if(yet){App.say('まだ たしかじゃないよ',`${ABC[yet[0]]} と ${ABC[yet[1]]} の どちらが おもいか、きろくからは わからないよ。`+(log.length>=st.max?'「はじめから」で もういちど。':''));return}
+ App.clear()}
+function test(){const A=N.netTests(st),at=new Set(s.at),ng=A.find(q=>!N.sorted(N.netRun(q,at,st.cols).at(-1)));
+ const list=free()?[shuffle(st.n)]:ng?[ng]:A.length<=3?A:[A.at(-1),A[A.length>>1]],{X,Y}=net();
+ const go=i=>{const q=list[i],r=N.netRun(q,at,st.cols);s.show=q;let c=-1;App.say(ng&&!free()?'この ならびは どうかな？':'れっしゃが とおるよ','小さい ばんごうが 上へ いくよ。');
+  const step=()=>{const p=r[Math.max(0,Math.min(c,st.cols))],x=c<0?46:c>=st.cols?954:X(c);p.forEach((v,j)=>put(v,c<0?46:c>=st.cols?954:x+0,Y(j),train(v,66,50)));
+   /* だんに ついてから いれかえる */
+   if(c>=0&&c<st.cols)timer=setTimeout(()=>{r[c+1].forEach((v,j)=>put(v,x,Y(j),train(v,66,50)));c++;timer=setTimeout(step,CALM?60:360)},CALM?60:340);
+   else if(c<0){c=0;timer=setTimeout(step,CALM?60:360)}
+   else timer=setTimeout(()=>{if(i+1<list.length){go(i+1);return}timer=0;buttons();
+    if(free()){App.say(N.sorted(p)?'ならんだ！':'まだ バラバラだね',ng?'まだ ならべられない ならびが あるよ。「ためす」たびに ちがう れっしゃが 来るよ。':'すごい！ 120とおり ぜんぶ ならべられる きかいだよ。');return}
+    ng?App.say('この ならびは うまく いかないよ','どの せんが ぎゃくかな？ きかいを うごかして みよう。'):App.clear()},700)};
+  step()};
+ timer=setTimeout(()=>go(0),0);buttons()}
+$('run').onclick=()=>{if(T()=='hide')return judge();if(timer){halt();draw();App.say('とめたよ')}else test()};
+function hint(){halt();const y=T();let id='',msg='';
+ if(row()){if(N.sorted(s.q)){App.say('もう ならんでいるよ');return}const r=N.best(y,s.q);if(r.n>st.max-s.used){App.say('ヒント','この ままだと かいすうが たりないよ。「もどす」を おしてみよう。');return}
+  id=y=='flip'?[`flip${r.a[0]-1}`]:y=='adj'?['adj'+r.a[0]]:r.a.map(i=>'any'+i);msg=y=='any'?'ひかっている 2つを いれかえてみよう。':'ひかっている ところを タッチしてみよう。'}
+ else if(y=='yard'){const r=N.yardSolve(s,st.cap);if(!r){App.say('ヒント','ここからは ならべられないよ。「もどす」を おしてみよう。');return}if(!r.length){App.say('もう ならんでいるよ');return}id=[r[0].join('')];msg='ひかっている ボタンを おしてみよう。'}
+ else if(y=='hide'){const n=s.q.length;
+  if(st.goal=='all'){App.say('ヒント',n==3?'まず 2つ くらべる。のこりの 1つを、おもかった ほうと くらべよう。':n==4?'2つずつ くらべて、かった どうし、まけた どうしを くらべよう。さいごに まん中の 2つ。':'3つを さきに ならべる。のこりは、まん中の ものと くらべてから 入れよう。');return}
+  App.say('ヒント',st.goal=='top'?'おもかった ほうを、まだ くらべていない ものと くらべよう。まけた ものは もう くらべなくて いいよ。':'2つずつ くらべて、かった どうしで けっしょう。2ばんめは、1ばんに まけた ものの 中に いるよ。');return}
+ else{const x=s.at.find(k=>!st.sol.includes(k)),a=st.sol.find(k=>!s.at.includes(k));if(!x&&!a){App.say('もう できているよ','「ためす」を おしてみよう。');return}id=['net'+(x||a)];msg=x?'ひかっている きかいを はずしてみよう。':'ひかっている ところに きかいを おこう。'}
+ draw();id.forEach(k=>$('board').querySelector(`[data-do="${k}"]`)?.lastElementChild.parentElement.classList.add('hint'));App.say('ヒント',msg)}
+$('hint').onclick=hint;
+const App=Shell({key:'narabe-tokkyu-v1',title:'ならべかえ とっきゅう',ranks:RANKS,stages:STAGES,go(i,w){halt();m=i;st=STAGES[i];s=w?JSON.parse(JSON.stringify(w)):fresh();sel=[];hist=[];made='';draw();
+ App.say({adj:'まるい ボタンで となりと いれかえ',any:'2つ タッチして いれかえ',flip:'タッチした 車りょうまで ひっくりかえる',yard:'「いれる」と「だす」で うごかそう',hide:'2つ タッチして くらべよう',net:'せんの あいだに きかいを おこう'}[st.type],'まちがえても「もどす」や「はじめから」で だいじょうぶ。')}});
+$('undo').onclick=()=>{halt();s=JSON.parse(hist.pop());sel=[];store();draw();App.say('1つ もどしたよ')};$('clear').onclick=App.reset;
+App.start();
+}
+</script>
+</body>
+</html>

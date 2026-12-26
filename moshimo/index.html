@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>もしも ロボット</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="stylesheet" href="../kyotsu/shell.css">
+<style>.rule button.hint{pointer-events:auto}
+:root{--bg:#2b6fd6;--dk:#17468f}#board{background:#0f2f66;border-radius:14px}.map,.cell{cursor:pointer}
+#rules{overflow-y:auto;display:grid;gap:6px;align-content:start}
+#rules h2{font-size:15px;display:flex;align-items:center;gap:6px;margin:2px 4px 0}#rules h2 svg{width:26px;height:26px}
+.rule{display:grid;grid-template-columns:92px minmax(0,1fr);gap:6px;align-items:center;background:#f0e8d6;border-radius:14px;padding:5px;font-weight:800;font-size:13px;line-height:1.2}
+.rule>span{display:flex;align-items:center;gap:5px}.rule>span svg{width:32px;height:32px;flex:none}
+.rule div{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.rule button{background:#fff;border-radius:11px;padding:2px 0;font-size:11px;letter-spacing:-.04em;line-height:1.1;display:grid;justify-items:center;align-content:center}
+.rule button svg{width:24px;height:24px}.rule button[aria-pressed=true]{background:var(--ink);color:#fff}
+.rule.hot{box-shadow:0 0 0 4px var(--red)}
+#bot{transition:transform .24s ease-in-out}
+@media(min-width:901px),(min-width:701px) and (orientation:landscape){.play{grid-template-columns:minmax(0,1fr) 316px}}
+@media(max-width:700px),(orientation:portrait) and (max-width:900px){#rules{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));max-height:min(390px,44vh)}#rules h2{grid-column:1/-1}}
+@media(max-width:560px){main{height:auto}.play{flex:none;grid-template-rows:280px auto}#rules{max-height:none}}
+</style>
+</head>
+<body>
+<main>
+<div class="play"><div class="panel"><svg id="board" role="group" aria-label="ちず"></svg></div><div class="panel" id="rules" role="group" aria-label="ロボットの きまり"></div></div>
+<div class="tools"><button class="main" id="run">スタート</button><button id="hint">ヒント</button><button id="clear">はじめから</button></div>
+</main>
+<script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script>
+{
+const RANKS=['いろの きまり','2まいの ちず','3つの いろ','かべを 見つける','いろと かべ',
+ 'にもつの きまり','はいたつ ロボット','3まいの ちず','スイッチと ランプ','もしも マスター'];
+const COL={r:['あか','#e8503f'],b:['あお','#3f86ea'],y:['きいろ','#f4bd1c']},ACT={f:'まっすぐ',r:'みぎ',l:'ひだり',u:'うしろ'};
+const L='fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
+const ARROW={f:'M16 27V6M7 14L16 5L25 14',r:'M7 27V17a7 7 0 0 1 7-7H26M19 3L26 10L19 17',l:'M25 27V17a7 7 0 0 0-7-7H6M13 3L6 10L13 17',u:'M24 27V13a8 8 0 0 0-16 0V26M1 19L8 26L15 19'};
+/* いろが 見わけにくい 人にも わかるように、いろごとに ちがう しるしを つける */
+const MARK={r:'<circle r="17" fill="none" stroke="#fff" stroke-width="7"/>',b:'<path d="M0 -20L20 15H-20z" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>',y:'<rect x="-16" y="-16" width="32" height="32" fill="none" stroke="#fff" stroke-width="7"/>'};
+const tile=c=>`<rect x="-44" y="-44" width="88" height="88" rx="12" fill="${COL[c][1]}"/>${MARK[c]}`;
+const WALL='<rect x="-46" y="-46" width="92" height="92" rx="10" fill="#5b6785"/><path d="M-46 -14H46M-46 16H46M-14 -46V-14M18 -14V16M-14 16V46" stroke="#3f4a68" stroke-width="5"/>';
+const BOX='<rect x="-24" y="-20" width="48" height="42" rx="6" fill="#c98642"/><path d="M-24 -4H24M0 -20V22" stroke="#8a521b" stroke-width="5"/>';
+const LAMP=on=>`<circle r="30" fill="#fff" stroke="#22304a" stroke-width="5"/><circle r="17" fill="${on?'#ffd23f':'#8fa0ba'}"/>`;
+const BOT='<ellipse cy="4" rx="34" ry="33" fill="#0b2450" opacity=".35"/><rect x="-36" y="-26" width="13" height="52" rx="6" fill="#12264a"/><rect x="23" y="-26" width="13" height="52" rx="6" fill="#12264a"/><rect x="-27" y="-30" width="54" height="60" rx="18" fill="#ffd23f"/><rect x="-20" y="-24" width="40" height="22" rx="10" fill="#12264a"/><circle cx="-9" cy="-13" r="5.500" fill="#6ff0ff"/><circle cx="9" cy="-13" r="5.500" fill="#6ff0ff"/><path d="M0 -46L9 -34H-9z" fill="#e2382b"/><g id="hold"></g>';
+let st,m,rules,maps,pos,timer=0,ok=[];
+const free=()=>m==App.FREE,keep=()=>App.keep(free()?{r:rules,map:maps[0]}:{r:rules});
+/* 1〜3まいの ちずを ならべる */
+function layout(){const w=maps[0][0].length*100,h=maps[0].length*100,n=maps.length,g=70,box=$('board').parentElement.getBoundingClientRect(),wide=box.width/box.height;
+ const cols=[1,2,3].filter(c=>c<=n).map(c=>{const W=c*w+(c-1)*g,r=Math.ceil(n/c),H=r*h+(r-1)*g;return{c,W,H,k:Math.min(wide/W,1/H)}}).sort((a,b)=>b.k-a.k)[0];
+ pos=maps.map((_,i)=>[(i%cols.c)*(w+g),(i/cols.c|0)*(h+g)]);$('board').setAttribute('viewBox',`-34 -34 ${cols.W+68} ${cols.H+68}`)}
+const spot=(i,x,y)=>[pos[i][0]+x*100+50,pos[i][1]+y*100+50];
+function draw(){layout();let s='';maps.forEach((mp,i)=>{const w=mp[0].length*100,h=mp.length*100;
+  s+=`<g class="map" data-i="${i}" role="button" aria-label="${i+1}まいめの ちず"><rect x="${pos[i][0]-16}" y="${pos[i][1]-16}" width="${w+32}" height="${h+32}" rx="24" fill="${ok[i]?'#1f9e6e':'#1d4a94'}"/>`;
+  mp.forEach((r,y)=>[...r].forEach((c,x)=>{const[X,Y]=spot(i,x,y);s+=`<g class="cell" data-x="${x}" data-y="${y}" transform="translate(${X} ${Y})">${c=='#'?WALL:`<rect x="-47" y="-47" width="94" height="94" rx="12" fill="${(x+y)%2?'#eaf2fd':'#d8e6fa'}"/>`}${'rby'.includes(c)?tile(c):''}${c=='p'?`<g id="p${i}">${BOX}</g>`:''}${c=='s'?`<g class="lamp${i}">${LAMP(0)}</g>`:''}${c=='G'?'<path d="M-18 38V-36" stroke="#12264a" stroke-width="7" stroke-linecap="round"/><path d="M-15 -34H34L22 -17L34 0H-15z" fill="#e2382b"/>':''}${'>v<^'.includes(c)?`<circle r="38" fill="none" stroke="#2b6fd6" stroke-width="5" stroke-dasharray="9 9"/>`:''}</g>`}));
+  s+=`<polyline id="tr${i}" fill="none" stroke="#e2382b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity=".55" pointer-events="none"/>`;
+  s+=`<g class="bot" id="bot${i}" pointer-events="none">${BOT.replace('id="hold"','class="hold"')}</g>`;
+  if(maps.length>1)s+=`<g transform="translate(${pos[i][0]} ${pos[i][1]})" pointer-events="none"><circle r="28" fill="${ok[i]?'#ffd23f':'#fff'}"/><text y="12" text-anchor="middle" font-size="34" font-weight="800" fill="#22304a">${ok[i]?'★':i+1}</text></g>`;s+='</g>'});
+ $('board').innerHTML=s;maps.forEach((mp,i)=>place(i,MOSHI.run(mp,{}).log[0]))}
+function place(i,l,slow){const[X,Y]=spot(i,l.x,l.y),e=$('bot'+i);e.style.transition=slow&&!CALM?'transform .24s ease-in-out':'none';e.style.transform=`translate(${X}px,${Y}px) rotate(${l.d*90+90}deg)`;
+ e.querySelector('.hold').innerHTML=st.mode=='p'&&l.s?`<g transform="translate(0 14) scale(.62)">${BOX}</g>`:st.mode=='s'?`<circle cy="14" r="11" fill="${l.s?'#ffd23f':'#8fa0ba'}" stroke="#12264a" stroke-width="4"/>`:'';
+ const p=$('p'+i);if(p)p.style.display=l.s?'none':'';document.querySelectorAll('.lamp'+i).forEach(g=>g.innerHTML=LAMP(l.s))}
+function panel(){const keys=Object.keys(st.sol),row=k=>{const c=k[0];return`<div class="rule" data-r="${k}"><span><svg viewBox="-50 -50 100 100">${c=='w'?WALL:tile(c)}</svg>${c=='w'?'まえが<br>かべなら':COL[c][0]+'<br>なら'}</span><div>${Object.keys(ACT).map(a=>`<button data-k="${k}" data-a="${a}" aria-pressed="${rules[k]==a}" aria-label="${c=='w'?'まえが かべ':COL[c][0]}なら ${ACT[a]}"><svg viewBox="0 0 32 32"><path ${L} d="${ARROW[a]}"/></svg>${ACT[a]}</button>`).join('')}</div></div>`};
+ const g=(t,ic,f)=>{const q=keys.filter(f);return q.length?(t?`<h2><svg viewBox="-36 -36 72 72">${ic}</svg>${t}</h2>`:'')+q.map(row).join(''):''};
+ const p=st.mode=='p',NO='<path d="M-28 28L28 -28" stroke="#e2382b" stroke-width="8"/>';
+ $('rules').innerHTML=(st.mode?g(p?'にもつが ない とき':'ランプが きえている とき',p?BOX+NO:LAMP(0),k=>k[1]=='0')+g(p?'にもつが ある とき':'ランプが ついている とき',p?BOX:LAMP(1),k=>k[1]=='1')+g('いつでも','<path d="M-20 0L-6 16L22 -16" fill="none" stroke="#1f9e6e" stroke-width="10" stroke-linecap="round"/>',k=>!k[1]):g('',0,()=>1));
+ $('hint').hidden=free()}
+function stop(){clearTimeout(timer);timer=0;$('run').textContent='スタート';hot()}
+const hot=k=>document.querySelectorAll('.rule').forEach(e=>e.classList.toggle('hot',e.dataset.r==k));
+const END={wall:['ゴツン！ かべに ぶつかるよ','とまった ところの きまりを 見なおそう。'],loop:['ぐるぐる まわっているよ','おなじ ところを ずっと まわっている。きまりを 1つ かえてみよう。'],empty:['にもつを わすれているよ','ゴールの まえに、にもつを ひろう みちを さがそう。']};
+/* list の ちずを じゅんばんに はしらせる */
+function run(list){stop();ok=list.length==maps.length?[]:ok;draw();$('run').textContent='とめる';App.say(maps.length>1?`${list[0]+1}まいめの ちずを はしっているよ`:'ロボットが はしるよ','いま つかった きまりが あかく ひかるよ。');
+ const go=n=>{const i=list[n],r=MOSHI.run(maps[i],rules),pts=[];let j=0;
+  const step=()=>{const l=r.log[j++];if(l){place(i,l,j>1);hot(l.k);const[X,Y]=spot(i,l.x,l.y);pts.push(X+','+Y);$('tr'+i).setAttribute('points',pts.join(' '));timer=setTimeout(step,CALM?60:Math.max(110,280-j*4));return}
+   if(r.end!='win'){timer=0;$('run').textContent='スタート';App.say(...(r.end=='wall'&&!('w' in rules)?[END.wall[0],'その まえに ふんだ いろの きまりを 見なおそう。']:END[r.end]));return}
+   ok[i]=true;if(n+1<list.length){draw();App.say(`${i+1}まいめ ゴール！`,`つぎは ${list[n+1]+1}まいめ。おなじ きまりで いけるかな？`);timer=setTimeout(()=>go(n+1),700);return}
+   stop();if(list.length==maps.length&&!free()){draw();App.clear()}else{draw();App.say('ゴール！',free()?'かぞくにも といてもらおう。':'「スタート」で ぜんぶの ちずを ためそう。')}};step()};go(0)}
+const App=Shell({key:'moshimo-robo-v1',title:'もしも ロボット',ranks:RANKS,stages:STAGES,go(i,w){stop();m=i;st=STAGES[i];ok=[];rules={...Object.fromEntries(Object.keys(st.sol).map(k=>[k,'f'])),...w?.r};maps=w?.map?[w.map]:st.maps;draw();panel();
+ App.say('きまりを えらんで「スタート」',maps.length>1?'ちずを タッチすると、その ちずだけ ためせるよ。':'まがる むきは、ロボットから 見た むきだよ。')}});
+$('rules').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const top=$('rules').scrollTop;stop();rules[b.dataset.k]=b.dataset.a;ok=[];keep();draw();panel();$('rules').scrollTop=top;App.say('きまりを かえたよ','どう うごくか よそうして「スタート」。')});
+$('board').addEventListener('click',e=>{const g=e.target.closest('.map'),c=e.target.closest('.cell');if(!g)return;
+ if(!free()){run([+g.dataset.i]);return}
+ if(!c)return;const x=+c.dataset.x,y=+c.dataset.y,q=[...maps[0][y]],o='.rbyp#',at=o.indexOf(q[x]);if(at<0)return;stop();
+ let n=o[(at+1)%6];if(n=='p'&&maps[0].some(r=>r.includes('p')))n='#';q[x]=n;maps=[maps[0].map((r,j)=>j==y?q.join(''):r)];ok=[];keep();draw();App.say('ちずを かえたよ','ゆか → あか → あお → きいろ → にもつ → かべ と かわるよ。')});
+$('run').onclick=()=>{if(timer){stop();draw();App.say('とめたよ','きまりを 見なおして、もういちど。')}else run(maps.map((_,i)=>i))};
+$('hint').onclick=()=>{stop();const k=Object.keys(st.sol).find(k=>rules[k]!=st.sol[k]);if(!k){App.say('もう できているよ','「スタート」を おしてみよう。');return}
+ const b=$('rules').querySelector(`[data-k="${k}"][data-a="${st.sol[k]}"]`);b.classList.add('hint');b.scrollIntoView({block:'nearest'});App.say('ヒント','ひかっている ボタンを えらんでみよう。')};
+$('clear').onclick=App.reset;addEventListener('resize',()=>{if(!timer)draw()});
+App.start();
+}
+</script>
+</body>
+</html>
