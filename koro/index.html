@@ -95,7 +95,7 @@ const RANKS=[['さか みならい','ころがす むきと いきおい','#d977
  ['ほし あつめ','とおる みちを きめる','#c98d00'],['ワープ たんけんたい','いりぐちと でぐち','#2b6fd6'],['かぜ つかい','みえない ちから','#7b5bb0'],['そらの ジャンパー','つづけて はねる','#d6455d'],['ドミノ リレー','きいろい たまを はこぶ','#0e7f86'],['とばし めいじん','ねらった ばしょへ','#3b7a3b'],
  ['ふりこ めいじん','ちょうどいい つよさ','#2f6fd0'],['ながい みち','4つの ぶひんを つなぐ','#d9772b'],['ワープ はつめいか','まえと あとで かんがえる','#1587d6'],['ドミノ だい さくせん','ながい リレー','#0b5f65'],['てんさい はつめいか','5つの ぶひんを つなぐ','#a81f14'],['でんせつの ころころ はかせ','ぜんぶ つかう','#2b2320']];
 const fresh=()=>({m:0,done:[],boards:{}});
-let A={v:3,p:0,players:[fresh(),fresh()]},P=A.players[0],parts=[],sel=-1,hist=[],drag=null,sim=null,raf=0,trail=[],over=false,hint=null;
+let A={v:3,n:FREE,p:0,players:[fresh(),fresh()]},P=A.players[0],parts=[],sel=-1,hist=[],drag=null,sim=null,raf=0,trail=[],over=false,hint=null;
 const free=i=>i==FREE||i==0||P.done.includes(i)||P.done.includes(i-1),rankOf=i=>i/3|0,has=r=>[0,1,2].every(k=>P.done.includes(r*3+k));
 const save=()=>{P.boards[P.m]=parts;try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
 const left=k=>ST[P.m].p[k]-parts.filter(p=>p.k==k).length;
@@ -206,10 +206,13 @@ $('dots').addEventListener('click',pick);$('map').addEventListener('click',pick)
 $('open').onclick=()=>{$('map').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('map').close();$('next').onclick=$('upok').onclick=next;
 $('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){save();A.p=+b.dataset.p;P=A.players[A.p];go(P.m)}});
 document.body.insertAdjacentHTML('beforeend','<svg id="ghost"></svg>');
-const boot=d=>{let g=d?.players?d:null;if(!g)try{g=JSON.parse(localStorage.getItem(KEY))}catch{}if(g?.players?.length==2)A=g;
+const boot=d=>{let g=d?.players?d:null;if(!g)try{g=JSON.parse(localStorage.getItem(KEY))}catch{}if(g?.players?.length==2)A={n:51,...g};
  if(!(A.v>=2)){for(const q of A.players){if(q.boards[12]){q.boards[15]=q.boards[12];delete q.boards[12]}if(q.m==12)q.m=15}A.v=2}
  /* v3：ステージが 51に ふえて、「じゆうに つくる」が 15ばんから うしろへ うごいた */
- if(A.v<3){for(const q of A.players){if(q.boards[15]){q.boards[FREE]=q.boards[15];delete q.boards[15]}if(q.m==15)q.m=FREE}A.v=3}P=A.players[A.p];go(P.m)};
+ if(A.v<3){for(const q of A.players){if(q.boards[15]){q.boards[FREE]=q.boards[15];delete q.boards[15]}if(q.m==15)q.m=FREE}A.v=3}
+ /* ステージが ふえて「じゆうに つくる」の ばんごうが かわったら、作品も うつす */
+ {const was=A.n??51;if(was!=FREE)for(const q of A.players){if(q.boards[was]){q.boards[FREE]=q.boards[was];delete q.boards[was]}if(q.m==was)q.m=FREE}A.n=FREE}
+ P=A.players[A.p];go(P.m)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>A);hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script>

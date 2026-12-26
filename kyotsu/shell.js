@@ -1,11 +1,13 @@
 /* きょうつうの わく：ステージえらび、2人ぶんの きろく、メッセージ、ゆびで ひっぱる そうさ。
-   stages は 12ステージ＋さいごに「じゆうに つくる」。ステージは {t:なまえ, h:せつめい, l:クリアの ことば} を もつ */
+   stages は 3の ばいすうの ステージ＋さいごに「じゆうに つくる」。ステージは {t:なまえ, h:せつめい, l:クリアの ことば} を もつ */
 const $=i=>document.getElementById(i);
 const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function Shell({key,title,ranks,stages,go}){
  const FREE=stages.length-1,fresh=()=>({m:0,done:[],work:{}});
- let A={v:1,p:0,players:[fresh(),fresh()]};
- try{const g=JSON.parse(localStorage.getItem(key));if(g?.players?.length==2)A=g}catch{}
+ let A={v:1,n:FREE,p:0,players:[fresh(),fresh()]};
+ try{const g=JSON.parse(localStorage.getItem(key));if(g?.players?.length==2){A=g;
+  /* ステージが ふえて「じゆうに つくる」の ばんごうが かわったら、作品も うつす（n が ない きろくは 12ステージの ころ） */
+  const was=g.n??12;if(was!=FREE)for(const q of g.players){if(q.work[was]){q.work[FREE]=q.work[was];delete q.work[was]}if(q.m==was)q.m=FREE}g.n=FREE}}catch{}
  let P=A.players[A.p];
  document.querySelector('main').insertAdjacentHTML('afterbegin',`<header><h1>${title}</h1><div id="who"></div><button id="open">ステージを えらぶ</button></header><div class="now"><p id="goal"></p><div id="dots"></div></div>`);
  document.querySelector('.play').insertAdjacentHTML('afterend','<div id="say" role="status"><b></b><span></span><button id="next" hidden>つぎへ</button></div>');
@@ -20,7 +22,7 @@ function Shell({key,title,ranks,stages,go}){
   $('who').innerHTML=[0,1].map(i=>`<button data-p="${i}" aria-pressed="${i==A.p}">${i+1}ばんさん</button>`).join('');
   $('ranks').innerHTML=ranks.map((r,i)=>`<section class="rank"><b>ランク${i+1}　${r}${all(i)?'　★':''}</b><div>${[0,1,2].map(j=>btn(i*3+j)).join('')}</div></section>`).join('')}
  function start(m){P.m=m;save();head();go(m,P.work[m]);if(P.done.includes(m))say(`ステージ${m+1} クリアずみ`,stages[m].l,true,true)}
- $('open').onclick=()=>$('mapd').showModal();$('shut').onclick=()=>$('mapd').close();
+ $('open').onclick=()=>{$('mapd').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('mapd').close();
  document.addEventListener('click',e=>{const m=e.target.closest('button[data-m]');if(m){$('mapd').close();start(+m.dataset.m);return}
   const p=e.target.closest('button[data-p]');if(p){A.p=+p.dataset.p;P=A.players[A.p];start(P.m)}});
  $('next').onclick=()=>start(Math.min(P.m+1,FREE));

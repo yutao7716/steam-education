@@ -16,7 +16,7 @@
 <script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
-const RANKS=['つないで まわす','はやさを かえる','てこで もちあげる','てこ めいじん'];
+const RANKS=['つないで まわす','はやさを かえる','てこで もちあげる','てこ めいじん','はぐるまの れつ','おもい ものに ちょうせん','2つの かざぐるま','おもりの たすけ','はぐるま はかせ','ものづくり マスター'];
 const COL=['','#e2382b','#2b6fd6','#1f9e8c'],SIZE=['','小','中','大'],U=100,PI=Math.PI;
 let st,m,put,pos,sel,hist,timer=0,on=false;
 const isLever=()=>!!st.lever;
@@ -61,15 +61,17 @@ function judge(G,r){if(m==App.FREE){const n=r.order.length;App.say(`${n}この �
  else if(q.dir&&Math.sign(s)!=q.dir)App.say('まわる むきが ちがうよ','はぐるまを 1つ とおるたびに、むきが かわるよ。');
  else App.say(a>q.n?'もっと ゆっくりに しよう':'もっと はやく しよう',a>q.n?'かざぐるまを 大きい はぐるまに つけると、ゆっくりに なるよ。':'かざぐるまを 小さい はぐるまに つけると、はやく なるよ。')}
 /* ---- てこ ---- */
-const X=i=>100+i*80,BY=300,ROOM=130,PART={f:'してん',e:'おす ところ',l:'にもつ'};
+const X=i=>100+i*80,BY=300,ROOM=130,PART={f:'してん',e:'おす ところ',l:'にもつ',g:'おもり'};
 function drawLever(k=0){const{l,f,e,W,F}=pos,same=(l-f)*(e-f)>0,de=Math.abs(e-f),ang=Math.min(.75,Math.asin(Math.min(1,ROOM/(Math.max(de,1)*80))))*k,sg=same?(e>f?-1:1):(e>f?1:-1),deg=ang*sg*180/PI;
- const act=sel,free=i=>i>=st.a&&i<=st.b&&!(act!='f'&&i==f)&&!(act=='f'&&(i==e||i==l))&&!(st.move.length>1&&(act=='f'?i>=e:i<=f));
+ const act=sel,[lo,hi]=st.rng?.[act]||[st.a,st.b],
+  free=i=>i>=lo&&i<=hi&&!['f','l','e','g'].some(k=>k!=act&&pos[k]==i)&&!(st.move.length>1&&st.move.includes('f')&&(act=='f'?i>=Math.min(e,pos.g??11):i<=f));
  $('board').setAttribute('viewBox','30 60 940 440');
  const s=W/10,bs=54+s*9;let h='<rect x="30" y="452" width="940" height="60" fill="#e9b44c"/>';
  if(st.up){const y=BY-13-bs-st.up*ROOM,x=X(l);h+=`<path d="M${x-85} ${y}H${x+85}" stroke="#1f9e6e" stroke-width="7" stroke-dasharray="16 9"/><text x="${x+(x>700?-92:92)}" y="${y-8}" ${x>700?'text-anchor="end"':''} font-size="22" font-weight="800" fill="#14774f">ここまで</text>`}
- h+=`<path d="M${X(f)} ${BY+8}L${X(f)-58} 452H${X(f)+58}z" fill="#7b4fc4"/>`+(m==10?`<circle cx="${X(f)}" cy="400" r="52" fill="#22304a"/><circle cx="${X(f)}" cy="400" r="22" fill="#c9d3da"/>`:'')+`<text x="${X(f)}" y="${m==10?484:440}" text-anchor="middle" font-size="24" font-weight="800" fill="${m==10?'#22304a':'#fff'}">してん</text>`;
+ h+=`<path d="M${X(f)} ${BY+8}L${X(f)-58} 452H${X(f)+58}z" fill="#7b4fc4"/>`+(st.wheel?`<circle cx="${X(f)}" cy="400" r="52" fill="#22304a"/><circle cx="${X(f)}" cy="400" r="22" fill="#c9d3da"/>`:'')+`<text x="${X(f)}" y="${st.wheel?484:440}" text-anchor="middle" font-size="24" font-weight="800" fill="${st.wheel?'#22304a':'#fff'}">してん</text>`;
  h+=`<g transform="rotate(${deg} ${X(f)} ${BY})"><rect x="${X(0)-34}" y="${BY-13}" width="868" height="26" rx="13" fill="#b9742f"/>`;
  h+=`<g transform="translate(${X(l)} ${BY-13})"><rect x="${-bs/2}" y="${-bs}" width="${bs}" height="${bs}" rx="10" fill="#e2382b"/><path d="M${-bs/2} ${-bs*.72}H${bs/2}" stroke="#fff" stroke-width="5" opacity=".6"/><text y="${-bs*.24}" text-anchor="middle" font-size="32" font-weight="800" fill="#fff">${W}</text></g>`;
+ if(pos.C){const z=50+pos.C*.7;h+=`<g transform="translate(${X(pos.g)} ${BY-13})"><rect x="${-z/2}" y="${-z}" width="${z}" height="${z}" rx="10" fill="#1f9e6e"/><text y="${-z*.28}" text-anchor="middle" font-size="30" font-weight="800" fill="#fff">${pos.C}</text></g>`}
  for(let i=0;i<=10;i++)h+=`<circle cx="${X(i)}" cy="${BY}" r="7" fill="#ffe9c4"/>`;
  h+=`<g transform="translate(${X(e)} ${BY}) rotate(${-deg})">${same?'<path d="M0 -20V-100M-26 -74L0 -104L26 -74" fill="none" stroke="#2b6fd6" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M0 -108V-26M-26 -52L0 -22L26 -52" fill="none" stroke="#2b6fd6" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>'}<text y="-122" text-anchor="middle" font-size="26" font-weight="800" fill="#1c4f9e">${same?'あげる':'おす'} 力 ${F}</text></g></g>`;
  if(!k)for(let i=0;i<=10;i++)if(free(i)||pos[act]==i)h+=`<g class="spot" data-i="${i}"><rect x="${X(i)-39}" y="${BY-60}" width="78" height="250" fill="#fff" fill-opacity=".01"/><circle cx="${X(i)}" cy="${BY}" r="19" fill="${pos[act]==i?'#ffd23f':'#fff'}" stroke="#22304a" stroke-width="4"/><text x="${X(i)}" y="${BY+8}" text-anchor="middle" font-size="22" font-weight="800" fill="#22304a">${Math.abs(i-(act=='f'?l:f))}</text></g>`;
@@ -77,14 +79,14 @@ function drawLever(k=0){const{l,f,e,W,F}=pos,same=(l-f)*(e-f)>0,de=Math.abs(e-f)
 function runLever(){if(on)return;const r=MEKA.lever(pos),good=r.lift&&r.up>=st.up,t0=performance.now(),me=m;on=true;$('run').disabled=true;
  App.say('うーんしょ…');const step=now=>{if(!on||m!=me)return;const t=Math.min(1,(now-t0)/1100);drawLever(r.lift?Math.max(.001,1-(1-t)**3):.001+.05*Math.abs(Math.sin(t*PI*4)));
   if(t<1){timer=requestAnimationFrame(step);return}
-  $('run').disabled=false;const math=`力 ${pos.F}×${r.de}＝${pos.F*r.de}、にもつ ${pos.W}×${r.dl}＝${pos.W*r.dl}`;
+  $('run').disabled=false;const math=`力 ${pos.F}×${r.de}${pos.C?`＋おもり ${pos.C}×${r.dg}`:''}＝${pos.F*r.de+(pos.C||0)*r.dg}、にもつ ${pos.W}×${r.dl}＝${pos.W*r.dl}`;
   if(good){App.clear();$('say').children[1].textContent+=`（${math}）`;on=false;return}
   on=false;App.say(r.lift?'もちあがった！ でも、せんまで とどかないね':'おもくて あがらない！',math+(r.lift?'。もっと たかく あげるには？':'。力の ほうを 大きく しよう。'));if(!r.lift)drawLever()};timer=requestAnimationFrame(step)}
 /* ---- きょうつう ---- */
 function stop(){cancelAnimationFrame(timer);on=false;$('run').disabled=false;$('run').textContent=isLever()?'ためしてみる':'まわす'}
 function draw(){if(isLever())drawLever();else{drawGears();turn(0)}
  const two=isLever()&&st.move.length>1;document.querySelector('.play').classList.toggle('wide',isLever()&&!two);
- $('tray').innerHTML=two?st.move.map(k=>`<button data-t="${k}" aria-pressed="${k==sel}"><svg viewBox="-50 -50 100 100">${k=='f'?'<path d="M0 -36L-36 36H36z" fill="#7b4fc4"/>':'<path d="M0 -36V26M-24 4L0 32L24 4" fill="none" stroke="#2b6fd6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>'}</svg><span>${PART[k]}<br>を うごかす</span></button>`).join('')
+ $('tray').innerHTML=two?st.move.map(k=>`<button data-t="${k}" aria-pressed="${k==sel}"><svg viewBox="-50 -50 100 100">${k=='f'?'<path d="M0 -36L-36 36H36z" fill="#7b4fc4"/>':k!='e'?`<rect x="-32" y="-32" width="64" height="64" rx="10" fill="${k=='g'?'#1f9e6e':'#e2382b'}"/>`:'<path d="M0 -36V26M-24 4L0 32L24 4" fill="none" stroke="#2b6fd6" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>'}</svg><span>${PART[k]}<br>を うごかす</span></button>`).join('')
   :isLever()?'':[1,2,3].map(z=>`<button data-t="${z}" aria-pressed="${z==sel}" ${left(z)?'':'disabled'}><svg viewBox="-325 -325 650 650">${gear(z,COL[z])}</svg><span>${SIZE[z]}（は ${z*8}）<br>あと ${left(z)}</span></button>`).join('');
  $('undo').disabled=!hist.length;$('hint').hidden=m==App.FREE}
 const state=()=>isLever()?{...pos}:{...put};

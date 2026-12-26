@@ -91,7 +91,7 @@ h2{margin:0;font-size:26px;line-height:1.2;font-weight:800}
 #up{text-align:center;padding:24px}#up svg{width:min(220px,60vw)}#up p{margin:8px 0 18px}
 @media(max-width:560px){.rank{grid-template-columns:52px minmax(0,1fr)}.rank>svg{width:52px}.rank div{grid-column:1/3}}
 </style>
-<dialog id="map" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="24">じゆうに つくる</button></div></dialog>
+<dialog id="map" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="32">じゆうに つくる</button></div></dialog>
 <dialog id="up" aria-label="ランクアップ"><div id="medal"></div><h2 id="uph"></h2><p id="upp"></p><button class="x" id="upok">つぎへ すすむ</button></dialog>
 <svg id="ghost" viewBox="0 0 100 100"></svg>
 <style>
@@ -113,7 +113,7 @@ h1{font-size:clamp(22px,3vw,30px)}
 const W=7,H=5,DX=[1,0,-1,0],DY=[0,1,0,-1],$=i=>document.getElementById(i),KEY='kairo-block-v2',OLD='kairo-block-v1';
 const NAMES={battery:'でんち',wire:'どうせん',bulb:'まめでんきゅう',sw:'スイッチ',motor:'モーター',led:'LED',buz:'ブザー',nail:'てつの くぎ',foil:'アルミはく',wood:'わりばし',gum:'けしゴム'};
 const CONDUCT={nail:1,foil:1};
-const RANKS=[['ひかり みならい','わっかを つくって ひからせる','#e8823a'],['スイッチ めいじん','つけたり けしたり じゆうじざい','#2f9bb3'],['ならべかた はかせ','ちょくれつと へいれつ','#7a9a2e'],['でんち マスター','でんちの かずと むき','#d6455d'],['モーター せんせい','まわす、そして くみあわせる','#7b5bb0'],['ひかりと おと はかせ','LEDと ブザー','#c77d0a']];
+const RANKS=[['ひかり みならい','わっかを つくって ひからせる','#e8823a'],['スイッチ めいじん','つけたり けしたり じゆうじざい','#2f9bb3'],['ならべかた はかせ','ちょくれつと へいれつ','#7a9a2e'],['でんち マスター','でんちの かずと むき','#d6455d'],['モーター せんせい','まわす、そして くみあわせる','#7b5bb0'],['ひかりと おと はかせ','LEDと ブザー','#c77d0a'],['スイッチ はつめいか','3つの スイッチを くみあわせる','#1f8a66'],['かいろ マスター','ぜんぶの ちからを つかう','#8f1e11']];
 /* はじめの形: w=導線 B=電池 b=逆向き電池 L=豆電球 S=スイッチ M=モーター */
 const E='.......',RING=(top,bot='.wwBww.',mid='.w...w.')=>[E,top,mid,bot,E].join('');
 const CH={w:['wire',0],B:['battery',0],b:['battery',2],L:['bulb',0],S:['sw',0],M:['motor',0],D:['led',2],d:['led',0],Z:['buz',0]};
@@ -121,6 +121,8 @@ const board=t=>[...t].map(c=>CH[c]?make(CH[c][0],CH[c][1]):null);
 /* 判定に使う値: r=計算結果 n(k)=部品の数 T()=スイッチの全パターンの結果 */
 const B=r=>Object.values(r.pow),M=r=>Object.values(r.mot),all=(a,n,f)=>a.length>=n&&a.every(f),bright=p=>p>.17,strong=p=>p>.6;
 const D=r=>Object.values(r.led),Z=r=>Object.values(r.buz),lit=r=>D(r).some(i=>i>.02),rings=r=>Z(r).some(i=>Math.abs(i)>.05);
+/* turns=モーターが まわる  pats=ひかる スイッチの くみあわせ  count=その かず */
+const turns=i=>Math.abs(i)>.05,pats=T=>T().flatMap((x,i)=>x.lit.length?[i]:[]).join(),count=T=>T()[7].lit.length?T().filter(x=>x.lit.length).length:0;
 const w='wire',ld='led',bz='buz',ba='battery',bu='bulb',sw='sw',mo='motor';
 const ST=[
  {t:'あと 1こで ひかるよ',h:'みぎの すきまに、どうせんを おいてみよう。',l:'でんちから でて でんちに もどる「わっか」を、かいろ と いうよ。',p:[w],s:RING('.wwLww.','.wwBww.','.w.....'),ok:r=>r.lit.length>0},
@@ -147,10 +149,19 @@ const ST=[
  {t:'LEDには むきが ある',h:'でんちは 2こ あるのに ひからない。LEDを タッチして「まわす」を 2かい。',l:'LEDは 1つの むきにしか でんきを とおさないよ。まめでんきゅうとは ちがうね。',p:[w],s:RING('.wwdww.','.wBwBw.'),ok:lit},
  {t:'よびりんを つくろう',h:'ブザーと スイッチを いれて、おした ときだけ ならそう。',l:'いえの よびりんも、おすと わっかが つながる しくみだよ。',p:[w,bz,sw],s:RING('.w..ww.'),ok:(r,n,T)=>T().length==2&&!rings(T()[0])&&rings(T()[1])},
  {t:'ひかって なる けいほうき',h:'でんち 2こ。スイッチ 1こで、LEDと ブザーを いっしょに うごかそう。みちは 2つに わけるよ。',l:'ひかりと 音で しらせる しくみが できた！ ふみきりも けいほうきも 同じ なかまだね。',p:[w,ba,ld,bz,sw],s:RING('.ww.ww.'),ok:(r,n,T)=>n(ba)==2&&T().length==2&&!lit(T()[0])&&!rings(T()[0])&&lit(T()[1])&&rings(T()[1])},
+ {t:'3つ ぜんぶ おしたとき',h:'スイッチ 3こ。ぜんぶ おした ときだけ ひかるように しよう。',l:'「AかつBかつC」。きんこの かぎみたいだね。',p:[w,sw],s:RING('.wwLww.'),ok:(r,n,T)=>T().length==8&&pats(T)=='7'},
+ {t:'3つの どれでも ひかる',h:'スイッチ 3こ。どれか 1こ おせば ひかるように しよう。',l:'みちを 3つに わけると「どれでも」。バスの おりますボタンと おなじだね。',p:[w,sw],s:['.wwLww.','.w...w.','.....w.','.....w.','...wBw.'].join(''),ok:(r,n,T)=>T().length==8&&pats(T)=='1,2,3,4,5,6,7'},
+ {t:'かぎと 2つの ボタン',h:'1つは「かぎ」。かぎを おして、ほかの どちらかも おすと ひかるよ。',l:'「どちらか」と「りょうほう」を くみあわせたね。',p:[w,sw],s:['.wwLww.','.w...w.','.....w.','.....w.','...wBw.'].join(''),ok:(r,n,T)=>T().length==8&&count(T)==3},
+ {t:'ひみつの ボタン',h:'2つ いっしょに おすか、ひみつの ボタン 1つで ひかるように しよう。',l:'これは かんがえる きかいの もと。コンピューターも この くみあわせで できているよ。',p:[w,sw],s:['wwwLwww','w.....w','......w','......w','...wBww'].join(''),ok:(r,n,T)=>T().length==8&&count(T)==5},
+ {t:'2つの モーターを はんたいに',h:'モーター 2こを、それぞれ ちがう むきに まわそう。',l:'おなじ でんきでも、つなぐ むきで まわりかたが かわるね。',p:[w,mo],s:RING('.wwMww.'),ok:(r,n)=>n(ba)==1&&M(r).some(i=>i>.05)&&M(r).some(i=>i<-.05)},
+ {t:'LEDを 2こ ひからせよう',h:'でんちは 2こ。1れつだと ちからが たりないよ。みちを 2つに わけよう。',l:'しんごうきも、たくさんの LEDの みちを わけて ひからせているよ。',p:[w,ld],s:RING('.wwDww.','.wBwBw.'),ok:(r,n)=>n(ba)==2&&D(r).filter(i=>i>.02).length>=2},
+ {t:'べつべつに うごかそう',h:'1つの まめでんきゅうは つけたまま。もう1つと モーターは、べつべつの スイッチで。',l:'いえの でんきも、へやごとに スイッチが ある。おなじ しくみだね。',p:[w,ba,bu,mo,sw],s:['.wwLww.','.w...w.','.w...w.','.w...w.','.wwBww.'].join(''),ok:(r,n,T)=>T().length==4&&T().map(x=>`${B(x).filter(bright).length}${+M(x).some(turns)}`).sort().join()=='10,11,20,21'},
+ {t:'かいろ マスター しけん',h:'でんち 2こ。まめでんきゅうは ずっと すごく あかるく、モーターと ブザーは べつべつの スイッチで。',l:'おめでとう！ ほんものの かいろ マスターだ！',p:[w,ba,bu,mo,bz,sw],s:['.wwLww.','.w...w.','.w...w.','.w...w.','.wwBww.'].join(''),ok:(r,n,T)=>n(ba)==2&&T().length==4&&T().every(x=>B(x).some(strong))&&T().map(x=>`${+M(x).some(turns)}${+rings(x)}`).sort().join()=='00,01,10,11'},
  {t:'じゆうに つくる',h:'すきな ブロックで、すきな かいろを つくろう。',l:'',p:[ba,w,bu,sw,mo,ld,bz],s:E.repeat(H),ok:()=>false}];
+const FREE=ST.length-1;
 const fresh=()=>({m:0,done:[],boards:{}});
-let A={v:3,p:0,players:[fresh(),fresh()]},S={cells:[]},P=A.players[0],tool='wire',sel=-1,hist=[],drag=null,res;
-const free=i=>i==24||i==0||P.done.includes(i)||P.done.includes(i-1);
+let A={v:3,n:FREE,p:0,players:[fresh(),fresh()]},S={cells:[]},P=A.players[0],tool='wire',sel=-1,hist=[],drag=null,res;
+const free=i=>i==FREE||i==0||P.done.includes(i)||P.done.includes(i-1);
 const rankOf=i=>i/4|0,has=r=>[0,1,2,3].every(k=>P.done.includes(r*4+k));
 
 const at=(i,d)=>{const x=i%W+DX[d],y=(i/W|0)+DY[d];return x<0||y<0||x>=W||y>=H?-1:y*W+x};
@@ -235,8 +246,8 @@ function draw(focus=-1){
  if(focus>=0)$('board').querySelector(`[data-i="${focus}"]`).focus({preventScroll:true});
  const c=S.cells[sel];$('turn').disabled=!c||c.k=='wire';$('del').disabled=!c;$('undo').disabled=!hist.length;
  const m=P.m,k=rankOf(m),btn=i=>`<button data-m="${i}" class="${P.done.includes(i)?'done':''}" aria-pressed="${i==m}" ${free(i)?'':'disabled'} aria-label="ステージ${i+1}${P.done.includes(i)?' クリア':free(i)?'':' まだ ひらいていない'}">${i+1}</button>`;
- $('missions').innerHTML=m<24?[0,1,2,3].map(i=>btn(k*4+i)).join(''):'';
- $('goal').innerHTML=(m<24?`ランク${k+1}　ステージ${m+1}　`:'')+`${ST[m].t}<small>${ST[m].h}</small>`;
+ $('missions').innerHTML=m<FREE?[0,1,2,3].map(i=>btn(k*4+i)).join(''):'';
+ $('goal').innerHTML=(m<FREE?`ランク${k+1}　ステージ${m+1}　`:'')+`${ST[m].t}<small>${ST[m].h}</small>`;
  $('who').innerHTML=[0,1].map(i=>`<button data-p="${i}" aria-pressed="${i==A.p}">${i+1}ばんさん</button>`).join('');
  $('ranks').innerHTML=RANKS.map((r,i)=>`<section class="rank">${medal(i,has(i))}<span><b>ランク${i+1}　${r[0]}</b><small>${r[1]}</small></span><div>${[0,1,2,3].map(j=>btn(i*4+j)).join('')}</div></section>`).join('');
  for(const t of $('tray').children)t.setAttribute('aria-pressed',t.dataset.k==tool);
@@ -253,11 +264,11 @@ function judge(before,toggled,quiet=false){
  if(st.ok(res,cnt,T,toggled)&&(!memo||memo.every(r=>!r.hot.length))){const first=!P.done.includes(m);
   if(first){P.done.push(m);draw();if(has(rankOf(m)))rankUp(rankOf(m))}
   return speak('on',`ステージ${m+1} クリア！`,st.l,true)}
- if(m==24&&!cs.length)return speak('',st.t,st.h);
+ if(m==FREE&&!cs.length)return speak('',st.t,st.h);
  if(M(res).some(i=>Math.abs(i)>.02)&&!n)return speak('on','モーターが まわっているよ','やじるしは まわる むきだよ。');
- if(n){const mx=Math.max(...res.lit);return speak(m==24?'on':'',mx>.6?'すごく あかるい！':mx>.17?'ひかった！':'ひかったけど、ちょっと くらいね',m<24?'もくひょうまで もう すこし。'+st.h:mx>.17?'きいろい つぶは、でんきの ながれだよ。':'まめでんきゅうが 1れつに ならぶと、でんきが ながれにくく なるよ。')}
- if(rings(res))return speak('on','ブザーが なっているよ',m<24?'もくひょうまで もう すこし。'+st.h:'ブザーは でんきが ながれると 音が 出るよ。');
- if(lit(res))return speak('on','LEDが ひかった！',m<24?'もくひょうまで もう すこし。'+st.h:'LEDは むきと でんちの かずが だいじ。');
+ if(n){const mx=Math.max(...res.lit);return speak(m==FREE?'on':'',mx>.6?'すごく あかるい！':mx>.17?'ひかった！':'ひかったけど、ちょっと くらいね',m<FREE?'もくひょうまで もう すこし。'+st.h:mx>.17?'きいろい つぶは、でんきの ながれだよ。':'まめでんきゅうが 1れつに ならぶと、でんきが ながれにくく なるよ。')}
+ if(rings(res))return speak('on','ブザーが なっているよ',m<FREE?'もくひょうまで もう すこし。'+st.h:'ブザーは でんきが ながれると 音が 出るよ。');
+ if(lit(res))return speak('on','LEDが ひかった！',m<FREE?'もくひょうまで もう すこし。'+st.h:'LEDは むきと でんちの かずが だいじ。');
  if(cnt('led')&&cnt('battery'))return speak('','LEDが ひからないね','でんちは 2こ ちょくれつに して、LEDの むきも たしかめよう。');
  if(!cnt('battery'))return speak('','でんちを おいてみよう','でんちが ないと、でんきは ながれないよ。');
  if(!cnt('bulb')&&!cnt('motor')&&!cnt('buz'))return speak('',st.t,'ブロックを ゆびで はこんで、わっかの なかに おいてみよう。');
@@ -269,7 +280,7 @@ function judge(before,toggled,quiet=false){
 const save=()=>{if(hist.length||P.boards[P.m])P.boards[P.m]=S.cells;try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
 const copy=()=>JSON.parse(JSON.stringify(S.cells));
 function rankUp(k){$('medal').innerHTML=medal(k,true);$('uph').textContent=`ランク${k+1} クリア！`;$('upp').textContent=`「${RANKS[k][0]}」の バッジを てにいれた！`;$('up').showModal()}
-function next(){$('up').close();go(P.m<23&&free(P.m+1)?P.m+1:24)}
+function next(){$('up').close();go(P.m<FREE-1&&free(P.m+1)?P.m+1:FREE)}
 function change(f,{toggled=false,focus=-1,old}={}){const before=res.lit.length;hist.push(old||copy());if(hist.length>50)hist.shift();f();draw(focus);judge(before,toggled);save()}
 function make(k,r=0){return{k,r,...(k=='sw'?{on:false}:{})}}
 /* たての すきまに おいたら、じどうで たてむきに する */
@@ -307,7 +318,7 @@ $('board').addEventListener('keydown',e=>{const g=e.target.closest('[data-i]');i
 $('tray').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tool=b.dataset.k;draw()}});
 const pick=e=>{const b=e.target.closest('[data-m]');if(b){$('map').close();go(+b.dataset.m)}};
 $('missions').addEventListener('click',pick);$('map').addEventListener('click',pick);
-$('open').onclick=()=>$('map').showModal();$('shut').onclick=()=>$('map').close();
+$('open').onclick=()=>{$('map').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('map').close();
 $('next').onclick=$('upok').onclick=next;
 $('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){A.p=+b.dataset.p;P=A.players[A.p];go(P.m)}});
 $('turn').onclick=()=>change(()=>{const c=S.cells[sel];c.r=(c.r+1)%4});
@@ -319,8 +330,11 @@ const ls=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 /* 前の版（4ミッション）の記録を 新しいステージ番号へ うつす */
 const conv=o=>{const to=[0,4,9,12],a={v:2,p:0,players:[fresh(),fresh()]},q=a.players[0];q.done=(o.done||[]).map(i=>to[i]);q.m=to[o.m|0]??0;q.boards[q.m]=o.cells;return a};
 const boot=d=>{const got=d?.v>=2?d:d?.cells?conv(d):ls(KEY)||(o=>o?.cells?.length==W*H?conv(o):null)(ls(OLD));
- if(got?.players?.length==2)A=got;
- if(A.v<3){for(const q of A.players){if(q.boards[20]){q.boards[24]=q.boards[20];delete q.boards[20]}if(q.m==20)q.m=24}A.v=3}P=A.players[A.p];go(P.m)};
+ if(got?.players?.length==2)A={n:24,...got};
+ if(A.v<3){for(const q of A.players){if(q.boards[20]){q.boards[24]=q.boards[20];delete q.boards[20]}if(q.m==20)q.m=24}A.v=3}
+ /* ステージが ふえて「じゆうに つくる」の ばんごうが かわったら、作品も うつす */
+ {const was=A.n??24;if(was!=FREE)for(const q of A.players){if(q.boards[was]){q.boards[FREE]=q.boards[was];delete q.boards[was]}if(q.m==was)q.m=FREE}A.n=FREE}
+ P=A.players[A.p];go(P.m)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>A);
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
