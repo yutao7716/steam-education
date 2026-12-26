@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>てんびん</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="stylesheet" href="../kyotsu/shell.css">
+<style>:root{--bg:#4f46b8;--dk:#322b85}#board .it{cursor:pointer}#quiz{position:absolute;inset:auto 0 14px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}#quiz p{background:var(--ink);color:#fff;border-radius:18px;padding:0 18px;line-height:60px;margin:0;font-weight:800;font-size:20px}#quiz button{width:68px;height:60px;border-radius:18px;background:var(--sun);font-size:26px;box-shadow:0 4px 0 #c99a00}@media(min-width:701px) and (orientation:landscape){.play{grid-template-columns:minmax(0,1fr) 220px}}@media(max-height:680px){#tray{grid-auto-rows:74px}}</style>
+</head>
+<body>
+<main>
+<div class="play"><div class="panel"><svg id="board" role="group" aria-label="てんびん"></svg><div id="quiz" hidden></div></div><div class="panel" id="tray"></div></div>
+<div class="tools"><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
+</main>
+<script src="../kyotsu/shell.js"></script><script src="stages.js"></script>
+<script>
+{
+const RANKS=['ぴったり つりあわせる','ひみつの はこ','おきかえて かんがえる','りょうがわに おく'];
+const NAME={a:'りんご',i:'いちご',m:'メロン',o:'みかん',x:'はこ'};
+const leaf='<path d="M2 -26Q6 -44 24 -42Q22 -26 2 -26z" fill="#1f9e6e"/>';
+/* -40〜40 の わくに かいた 絵 */
+const ART={a:'<path d="M0 -24C-14 -36 -36 -26 -35 0C-34 24 -16 38 0 32C16 38 34 24 35 0C36 -26 14 -36 0 -24z" fill="#e2382b"/><path d="M0 -24Q-2 -34 4 -40" fill="none" stroke="#7a4a1a" stroke-width="5" stroke-linecap="round"/>'+leaf+'<path d="M-22 -8Q-20 -18 -11 -19" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>',
+ i:'<path d="M0 34C-20 24 -32 2 -26 -14C-20 -26 20 -26 26 -14C32 2 20 24 0 34z" fill="#ff4f6d"/><path d="M-24 -20L-8 -22L0 -36L8 -22L24 -20L8 -10L0 -4L-8 -10z" fill="#1f9e6e"/><g fill="#ffe08a"><circle cx="-13" cy="4" r="3"/><circle cx="13" cy="4" r="3"/><circle cy="14" r="3"/><circle cx="-7" cy="22" r="2.5"/><circle cx="7" cy="23" r="2.5"/></g>',
+ m:'<circle cy="2" r="35" fill="#8fd16a"/><path d="M-33 -8Q0 8 33 -8M-34 12Q0 28 34 12M-14 -30Q-24 2 -12 34M14 -30Q24 2 12 34" fill="none" stroke="#e4f7cf" stroke-width="4"/><path d="M0 -32V-40M-11 -40H11" stroke="#3d8a3a" stroke-width="6" stroke-linecap="round"/>',
+ o:'<circle cy="4" r="31" fill="#ff9d2e"/>'+leaf+'<circle cx="-11" cy="-8" r="5" fill="#fff" opacity=".6"/>',
+ x:'<rect x="-34" y="-30" width="68" height="64" rx="9" fill="#7b4fc4"/><rect x="-34" y="-30" width="68" height="17" rx="8" fill="#5a35a0"/><text y="26" text-anchor="middle" font-size="40" font-weight="800" fill="#ffd23f">？</text>'};
+const art=k=>ART[k]||`<path d="M-9 -26a9 9 0 1 1 18 0L12 -20H-12z" fill="#56657a"/><path d="M-24 -20H24L34 34H-34z" fill="#56657a"/><text y="20" text-anchor="middle" font-size="${k>9?34:38}" font-weight="800" fill="#fff">${k}</text>`;
+let st,m,on,sel,hist,tilt=0,timer=0;
+const used=k=>on.L.concat(on.R).filter(q=>q==k).length,left=k=>st.tray[k]-used(k),kinds=()=>Object.keys(st.tray).sort((a,b)=>(+a||0)-(+b||0));
+const sum=s=>WEIGH(st,s=='L'?st.L.concat(on.L):on.R);
+/* さらの うえ：下から つむ。ひだりの はじめから ある ものは うごかない */
+function pan(s){const fix=s=='L'?st.L:[],all=[...fix.map(k=>[k,-1]),...on[s].map((k,i)=>[k,i])],n=all.length,per=n>12?6:n>8?5:4,z=per==4?1:per==5?.84:.72,step=74*z;
+ return`<path d="M-105 0L0 -190L105 0" fill="none" stroke="#8b979b" stroke-width="5"/>`+all.map(([k,i],j)=>{const row=j/per|0,c=Math.min(per,n-row*per),x=(j%per-(c-1)/2)*step,y=-40*z-4-row*70*z;
+  return`<g transform="translate(${x} ${y}) scale(${z})" ${i<0?'':`class="it" data-s="${s}" data-i="${i}"`}><rect x="-37" y="-42" width="74" height="78" fill="#fff" fill-opacity=".01"/>${art(k)}</g>`}).join('')+`<path d="M-160 0H160Q150 34 90 34H-90Q-150 34 -160 0z" fill="${s=='R'||st.both?'#ffb02e':'#d9b98a'}"/>`}
+const PIV=[500,190],ARM=290;
+function pose(){const a=tilt*Math.PI/180;$('beam').setAttribute('transform',`rotate(${tilt} ${PIV})`);for(const[id,q]of[['pL',-1],['pR',1]])$(id).setAttribute('transform',`translate(${PIV[0]+q*ARM*Math.cos(a)} ${PIV[1]+q*ARM*Math.sin(a)+190})`);
+ $('ok').setAttribute('opacity',Math.abs(tilt)<.05&&sum('L')?1:0)}
+function draw(){const d=sum('R')-sum('L'),target=Math.max(-13,Math.min(13,d?Math.sign(d)*(3+Math.abs(d)*1.1):0));
+ const ref=(st.ref||[]).map(([a,b],i,q)=>{const w=(b.length+2.4)*44+30;return[w,x=>`<g transform="translate(${x} 34)"><rect y="-32" width="${w}" height="64" rx="18" fill="#efe9ff"/><g transform="translate(36 0) scale(.62)">${art(a)}</g><text x="80" y="11" text-anchor="middle" font-size="32" font-weight="800" fill="#322b85">＝</text>${b.map((k,j)=>`<g transform="translate(${122+j*44} 0) scale(.55)">${art(k)}</g>`).join('')}</g>`]});
+ let x=500-(ref.reduce((n,r)=>n+r[0]+20,-20))/2,r='';ref.forEach(([w,f])=>{r+=f(x);x+=w+20});
+ $('board').setAttribute('viewBox','10 -10 980 610');
+ $('board').innerHTML=`${r}<path d="M484 190H516L526 540H474z" fill="#7d6a4a"/><path d="M380 566Q380 536 420 536H580Q620 536 620 566z" fill="#5f4f35"/>
+ <g id="pL">${pan('L')}</g><g id="pR">${pan('R')}</g>
+ <g id="beam"><rect x="${500-ARM-14}" y="178" width="${ARM*2+28}" height="24" rx="12" fill="#22304a"/><circle cx="${500-ARM}" cy="190" r="9" fill="#ffd23f"/><circle cx="${500+ARM}" cy="190" r="9" fill="#ffd23f"/><path d="M494 190H506L500 270z" fill="#e2382b"/></g><circle cx="500" cy="190" r="20" fill="#ffb02e"/>
+ <g id="ok"><rect x="405" y="100" width="190" height="52" rx="26" fill="#1f9e6e"/><text x="500" y="136" text-anchor="middle" font-size="28" font-weight="800" fill="#fff">つりあった！</text></g>`;
+ cancelAnimationFrame(timer);if(CALM)tilt=target;pose();const step=()=>{tilt+=(target-tilt)*.14;if(Math.abs(target-tilt)<.04)tilt=target;pose();if(tilt!=target)timer=requestAnimationFrame(step)};if(tilt!=target)timer=requestAnimationFrame(step);
+ $('tray').innerHTML=kinds().map(k=>`<button data-t="${k}" aria-pressed="${k==sel}" ${left(k)>0?'':'disabled'}><svg viewBox="-44 -46 88 88">${art(k)}</svg><span>${NAME[k]||'おもり '+k}<br>あと ${left(k)}</span></button>`).join('');
+ $('undo').disabled=!hist.length;$('hint').hidden=m==App.FREE;return d}
+const words=s=>{const q=(s=='L'?st.L:[]).concat(on[s]);return q.map(k=>+k||st.w[k]).join('＋')||'0'};
+function quiz(show){$('quiz').hidden=!show;if(show)$('quiz').innerHTML=`<p>はこ 1つの おもさは？</p>`+st.ask.map(n=>`<button data-q="${n}">${n}</button>`).join('')}
+function check(d){quiz(false);const L=sum('L'),R=sum('R'),n=on.L.length+on.R.length;
+ if(d||!L||!R){const side=d>0?'みぎ':'ひだり';App.say(d?`${side}が おもいよ`:'なにか のせてみよう',m==App.FREE||st.ask||st.ref?'どうすれば つりあうかな？':`ひだり ${words('L')}、みぎ ${words('R')}`);return}
+ if(m==App.FREE){App.say('つりあった！','りょうほう おなじ おもさだね。');return}
+ if(st.n&&n!=st.n){App.say('つりあった！ でも…',`つかったのは ${n}こ。ちょうど ${st.n}こで できるかな？`);return}
+ if(st.ask){App.say(`つりあった！ みぎは ぜんぶで ${R}`,'はこ 1つの おもさを えらぼう。');quiz(true);return}
+ App.clear()}
+function change(f){hist.push({L:[...on.L],R:[...on.R]});f();App.keep(on);if(left(sel)<1)sel=kinds().find(k=>left(k)>0)||sel;check(draw())}
+function put(k,s){if(s=='L'&&!st.both){App.say('ひだりには のせられないよ','みぎの さらに のせよう。');return}
+ if(left(k)<1){App.say('もう のこって いないよ','さらの うえを タッチすると、もどせるよ。');return}
+ if(on[s].length+(s=='L'?st.L.length:0)>=18){App.say('さらが いっぱい！','すこし おろしてから のせよう。');return}
+ change(()=>on[s].push(+k||k))}
+function go(i,w){m=i;st=STAGES[i];on=w?{L:[...w.L],R:[...w.R]}:{L:[],R:[]};hist=[];sel=kinds().find(k=>left(k)>0);tilt=0;quiz(false);const d=draw();
+ if(on.L.length+on.R.length)check(d);else App.say(st.both?'のせる ものを えらんで、さらを タッチしよう':'タッチすると、みぎの さらに のるよ','さらの うえの ものを タッチすると、もどるよ。ゆびで ひっぱっても おける。')}
+const App=Shell({key:'tenbin-v1',title:'てんびん',ranks:RANKS,stages:STAGES,go});
+$('board').addEventListener('click',e=>{const it=e.target.closest('.it');if(it){change(()=>{sel=on[it.dataset.s].splice(+it.dataset.i,1)[0]+''});return}
+ put(sel,svgPoint($('board'),e).x<500?'L':'R')});
+pickable($('tray'),b=>{sel=b.dataset.t;if(st.both)for(const x of $('tray').children)x.setAttribute('aria-pressed',x==b);else put(sel,'R')},
+ (b,e)=>{sel=b.dataset.t;if(inside($('board'),e))put(sel,svgPoint($('board'),e).x<500?'L':'R')});
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(+b.dataset.q==st.w.x){quiz(false);App.clear()}else{b.disabled=true;App.say('もういちど かんがえよう',st.L.length>1?`ひだり ぜんぶで ${sum('R')}。はこは ${st.L.filter(k=>k=='x').length}つ あるよ。`:'みぎの おもりを たしてみよう。')}};
+$('hint').onclick=()=>{for(const s of['R','L']){const need=[...(st.sol[s]||[])];for(const k of on[s]){const j=need.indexOf(k);if(j>=0)need.splice(j,1);else{App.say('ヒント',`${s=='R'?'みぎ':'ひだり'}の「${NAME[k]||'おもり '+k}」を 1つ おろして みよう。`);return}}
+  if(need.length&&(s=='L'||!st.both||on.R.length<st.sol.R.length)){App.say('ヒント',`${s=='R'?'みぎ':'ひだり'}に「${NAME[need[0]]||'おもり '+need[0]}」を のせてみよう。`);return}}
+ App.say('もう つりあって いるよ',st.ask?'はこ 1つの おもさを えらぼう。':'')};
+$('undo').onclick=()=>{on=hist.pop();App.keep(on);quiz(false);check(draw())};$('clear').onclick=App.reset;
+App.start();
+}
+</script>
+</body>
+</html>
