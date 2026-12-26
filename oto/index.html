@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>おとと もようの アトリエ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#c23a85;--dk:#86225a;--ink:#241433;--sun:#ffd23f;--card:#fffaf5}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:#fff;font:500 16px/1.4 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow-x:clip}
+button{font:inherit;font-weight:800;color:inherit;border:0;cursor:pointer;min-height:48px;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+main{height:100%;max-width:1240px;margin:auto;padding:8px 16px 12px;display:flex;flex-direction:column;gap:8px}
+header,.now{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+h1{font-size:clamp(21px,3vw,30px);line-height:1.1;margin:0;font-weight:800;flex:1 1 auto}
+#who,#dots{display:flex;gap:8px}
+#who button,#open{border-radius:24px;padding:0 16px;background:var(--dk)}#who button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#open{background:var(--sun);color:var(--ink)}
+#dots button{width:48px;padding:0;border-radius:50%;background:var(--dk);font-size:19px}
+#dots button.done{background:var(--sun);color:var(--ink)}#dots button[aria-pressed=true]{box-shadow:0 0 0 4px #fff}
+#goal{margin:0;font-weight:800;font-size:18px;flex:1 1 300px}#goal small{display:block;font-weight:500;font-size:15px}
+.play{flex:1 1 0;min-height:260px;display:grid;gap:12px;grid-template-rows:minmax(0,1fr)}
+.panel{background:var(--card);border-radius:20px;padding:8px;box-shadow:0 5px 0 var(--dk);position:relative;color:var(--ink);min-height:0}
+.panel>svg{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);touch-action:none}
+#say{border-radius:16px;padding:6px 16px;background:var(--dk);min-height:56px;display:grid;align-content:center;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;margin-top:2px}
+#say b{font-size:18px;font-weight:800}#say b,#say span{grid-column:1}#say.on{background:var(--sun);color:var(--ink)}
+#next{grid-column:2;grid-row:1/3;align-self:center;border-radius:14px;padding:0 20px;background:var(--ink);color:#fff}#next[hidden]{display:none}
+.tools{display:flex;flex-wrap:wrap;gap:10px}.tools button{flex:1 1 110px;border-radius:15px;background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--dk)}
+.tools .main{flex:2 1 180px;background:#e2382b;color:#fff;font-size:20px}
+dialog{border:0;padding:0;margin:auto;width:min(680px,calc(100% - 24px));max-height:calc(100% - 24px);border-radius:24px;background:var(--card);color:var(--ink);overflow:auto}
+dialog::backdrop{background:rgba(30,12,50,.7)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px 8px}h2{margin:0;font-size:24px;font-weight:800}
+.x{border-radius:16px;padding:0 18px;background:#e2382b;color:#fff}
+.rank{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 20px;border-top:2px solid #eadcf3}
+.rank b{font-weight:800;font-size:18px}.rank div{display:flex;gap:8px}
+.rank button{width:52px;height:52px;padding:0;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 3px var(--bg);font-size:20px}.rank button.done{background:var(--sun);box-shadow:none}
+.free{padding:12px 20px 18px;border-top:2px solid #eadcf3}.free button{width:100%;border-radius:16px;background:var(--ink);color:#fff}
+.play{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+#art{background:#1d1033}
+@media(max-width:700px),(orientation:portrait) and (max-width:900px){.play{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);min-height:520px}}
+.cell{cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<header><h1>おとと もようの アトリエ</h1><div id="who"></div><button id="open">ステージを えらぶ</button></header>
+<div class="now"><p id="goal"></p><div id="dots"></div></div>
+<div class="play"><div class="panel"><svg id="grid" viewBox="-60 -10 870 530"></svg></div><div class="panel" id="art"><svg id="mandala" viewBox="-170 -170 340 340" aria-label="おとの もよう"></svg></div></div>
+<div id="say" role="status"><b></b><span></span><button id="next" hidden>つぎへ</button></div>
+<div class="tools"><button id="run" class="main">ならす</button><button id="model">おてほん</button><button id="tone">ねいろ：オルゴール</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
+</main>
+<dialog id="mapd"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="12">じゆうに つくる</button></div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='oto-atorie-v1',FREE=12;
+const fresh=()=>({m:0,done:[],work:{}});
+let A={v:1,p:0,players:[fresh(),fresh()]};
+try{const g=JSON.parse(localStorage.getItem(KEY));if(g?.players?.length==2)A=g}catch{}
+let P=A.players[A.p];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
+const free=i=>i==FREE||i==0||P.done.includes(i)||P.done.includes(i-1);
+function speak(c,t,d,n=false){$('say').className=c;$('say').children[0].textContent=t;$('say').children[1].textContent=d;$('next').hidden=!n}
+function head(){const m=P.m,k=m/3|0,btn=i=>`<button data-m="${i}" class="${P.done.includes(i)?'done':''}" aria-pressed="${i==m}" ${free(i)?'':'disabled'}>${i+1}</button>`;
+ $('dots').innerHTML=m<FREE?[0,1,2].map(i=>btn(k*3+i)).join(''):'';
+ $('goal').innerHTML=(m<FREE?`ランク${k+1}　ステージ${m+1}　`:'')+`${ST[m].t}<small>${ST[m].h}</small>`;
+ $('who').innerHTML=[0,1].map(i=>`<button data-p="${i}" aria-pressed="${i==A.p}">${i+1}ばんさん</button>`).join('');
+ $('ranks').innerHTML=RANKS.map((r,i)=>`<section class="rank"><b>ランク${i+1}　${r}${[0,1,2].every(j=>P.done.includes(i*3+j))?'　★':''}</b><div>${[0,1,2].map(j=>btn(i*3+j)).join('')}</div></section>`).join('')}
+function clear(){const first=!P.done.includes(P.m);if(first)P.done.push(P.m);save();head();
+ const k=P.m/3|0,all=[0,1,2].every(j=>P.done.includes(k*3+j));
+ speak('on',first&&all?`ランク${k+1} クリア！ バッジを ゲット！`:`ステージ${P.m+1} クリア！`,ST[P.m].l,true)}
+$('open').onclick=()=>$('mapd').showModal();$('shut').onclick=()=>$('mapd').close();
+document.addEventListener('click',e=>{const m=e.target.closest('button[data-m]');if(m){$('mapd').close();go(+m.dataset.m);return}
+ const p=e.target.closest('button[data-p]');if(p){A.p=+p.dataset.p;P=A.players[A.p];go(P.m)}});
+$('next').onclick=()=>go(P.m+1<FREE?P.m+1:FREE);
+const RANKS=['おとの かいだん','くりかえし','かがみ','きまりを みつける'];
+/* n:おてほん(1れつ=1つぶ、すうじは たかさ) g:はじめから おいてある ぶん ghost:うすく 見せる */
+const S=(t,h,n,g,ghost,l)=>({t,h,n:n.split(','),g,ghost,l});
+const ST=[
+S('やまの かたち','うすい まるを タッチして、「ならす」で きいてみよう。','0,1,2,3,4,3,2,1',0,1,'おとは 上に いくほど たかくなるよ。'),
+S('ひとつ とばし','うすい まるを タッチしよう。','0,,2,,4,,2,',0,1,'なにも ない ところは「おやすみ」。これも 音楽だよ。'),
+S('つづきを きいて','「おてほん」を きいて、みぎ はんぶんを つくろう。','0,2,4,2,0,2,4,4',4,0,'耳で きいて、たかさを あてられたね！'),
+S('2つで くりかえし','はじめの 2つと おなじ ならびを つづけよう。','0,3,0,3,0,3,0,3',2,0,'くりかえすと リズムに なる。もようも くるくる そろうね。'),
+S('4つで くりかえし','ひだり はんぶんを、みぎにも くりかえそう。','1,2,4,2,1,2,4,2',4,0,'おなじ まとまりを 見つけるのは プログラムと おなじ かんがえだよ。'),
+S('2つの おと','たてに 2つ ぬると、いっしょに なるよ。くりかえそう。','04,2,13,2,04,2,13,2',4,0,'いっしょに なる 音を「わおん」と いうよ。'),
+S('よこの かがみ','まんなかに かがみが あると おもって、みぎを つくろう。','0,1,3,4,4,3,1,0',4,0,'左右が はんたいに ならぶのが「たいしょう」だよ。'),
+S('かがみ その2','みぎがわは、ひだりを うらがえした かたち。','4,2,03,1,1,03,2,4',4,0,'うしろから よんでも おなじ 曲に なったね。'),
+S('上下の かがみ','下の 音と おなじ はなれかたで、上にも 音を おこう。','04,13,13,04,04,13,13,04',-1,0,'上下の たいしょうも つくれたね。'),
+S('かいだんを のぼる','1つずつ あがる。いちばん 上の つぎは どこ？','0,1,2,3,4,0,1,2',3,0,'「上まで いったら 下から」。じゅんかんする きまりだよ。'),
+S('だんだん ふえる','音の かずが どう かわる？ つづきを つくろう。','0,02,024,,0,02,024,',4,0,'1つ、2つ、3つ、おやすみ。かずの きまりを みつけたね。'),
+S('そつぎょう もんだい','「かがみ」と「くりかえし」の 両方を つかうよ。はじめの 2つが ヒント。','0,24,24,0,0,24,24,0',2,0,'おめでとう！ 音の はかせ だね。'),
+{t:'じゆうに つくる',h:'すきな ように ぬって、じぶんの 曲と もようを つくろう。',n:null}];
+const HZ=[261.6,293.7,329.6,392,440],COL=['#e2382b','#f59a1b','#ffc62b','#1f9e8c','#2b6fd6'],NAME=['ド','レ','ミ','ソ','ラ'];
+const given=(s,c,r)=>s.n&&s.n[c].includes(r)&&(s.g==-1?r<2:c<s.g);
+let G,hist=[],ac,timers=[],playing=false,now=-1,tone=0;
+const TONES=[['triangle','オルゴール'],['sine','ふえ'],['square','ゲーム']];
+const key=(c,r)=>c+':'+r;
+function beep(r,when,len){const o=ac.createOscillator(),v=ac.createGain();o.type=TONES[tone][0];o.frequency.value=HZ[r];
+ const top=tone==2?.07:.22;v.gain.setValueAtTime(0,when);v.gain.linearRampToValueAtTime(top,when+.02);v.gain.exponentialRampToValueAtTime(.001,when+len);
+ o.connect(v).connect(ac.destination);o.start(when);o.stop(when+len)}
+const audio=()=>{ac||=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume()};
+function stop(){timers.forEach(clearTimeout);timers=[];playing=false;now=-1;$('run').textContent='ならす';$('model').disabled=!ST[P.m].n}
+function play(cells){stop();audio();playing=true;$('run').textContent='とめる';const d=.34;
+ for(let c=0;c<16;c++)timers.push(setTimeout(()=>{now=c%8;for(let r=0;r<5;r++)if(cells.has(key(now,r)))beep(r,ac.currentTime,d*1.5);draw()},c*d*1000));
+ timers.push(setTimeout(()=>{stop();draw()},16*d*1000))}
+const target=s=>new Set(s.n.flatMap((v,c)=>[...v].map(r=>key(c,+r))));
+function draw(){const s=ST[P.m];let h='';
+ for(let c=0;c<8;c++){if(c==now)h+=`<rect x="${c*100}" y="0" width="100" height="520" rx="18" fill="#ffd23f" opacity=".45"/>`;
+  for(let r=0;r<5;r++){const x=c*100+50,y=(4-r)*100+50,on=G.has(key(c,r)),lock=given(s,c,r);
+   h+=`<g class="cell" data-c="${c}" data-r="${r}"><rect x="${x-46}" y="${y-46}" width="92" height="92" rx="18" fill="${on?COL[r]:'#000'}" fill-opacity="${on?1:.06}"/>`
+    +(!on&&s.ghost&&s.n[c].includes(r)?`<circle cx="${x}" cy="${y}" r="26" fill="${COL[r]}" opacity=".35"/>`:'')+(lock?`<circle cx="${x}" cy="${y}" r="11" fill="#fff"/>`:'')+'</g>'}}
+ for(let r=0;r<5;r++)h+=`<text x="-28" y="${(4-r)*100+62}" text-anchor="middle" font-size="36" font-weight="800" fill="${COL[r]}">${NAME[r]}</text>`;
+ h+='<path d="M400 0V500" stroke="#7b4fc4" stroke-width="4" stroke-dasharray="10 12" opacity=".6" pointer-events="none"/>';
+ $('grid').innerHTML=h;
+ let a='';const pt=(c,r)=>{const an=(c*45-90)*Math.PI/180,R=34+r*26;return[(Math.cos(an)*R).toFixed(1),(Math.sin(an)*R).toFixed(1)]};
+ for(let r=0;r<5;r++)a+=`<circle r="${34+r*26}" fill="none" stroke="#fff" opacity=".12"/>`;
+ for(let r=0;r<5;r++){const p=[];for(let c=0;c<8;c++)if(G.has(key(c,r)))p.push(pt(c,r));
+  if(p.length>1)a+=`<polygon points="${p.join(' ')}" fill="${COL[r]}" fill-opacity=".22" stroke="${COL[r]}" stroke-width="4" stroke-linejoin="round"/>`;
+  }
+ for(const k of G){const[c,r]=k.split(':').map(Number),[x,y]=pt(c,r);a+=`<circle cx="${x}" cy="${y}" r="${c==now?22:12}" fill="${COL[r]}" stroke="#fff" stroke-width="${c==now?4:2}"/>`}
+ $('mandala').innerHTML=a||'<text text-anchor="middle" y="8" fill="#fff" font-size="20" opacity=".7">ここに もようが でるよ</text>';
+ $('undo').disabled=!hist.length}
+function go(m){stop();P.m=m;const s=ST[m];G=new Set(P.work[m]||[]);if(s.n)s.n.forEach((v,c)=>{for(const r of v)if(given(s,c,+r))G.add(key(c,+r))});hist=[];head();draw();
+ $('tone').hidden=m!=FREE;$('model').disabled=!s.n;
+ P.done.includes(m)?speak('on',`ステージ${m+1} クリアずみ`,s.l,true):speak('','マスを タッチして ぬろう','「ならす」で 2かい くりかえして きこえるよ。白い てんは はじめから ある 音。');save()}
+function change(f){const before=[...G];f();if(before.join()==[...G].join())return;hist.push(before);P.work[P.m]=[...G];save();draw();
+ const s=ST[P.m];if(s.n){const t=target(s);if(t.size==G.size&&[...t].every(k=>G.has(k)))return clear();
+  if(G.size>=t.size)speak('','おしい！ どこかが ちがうよ','「おてほん」を きいて くらべてみよう。');else speak('',`あと すこし`,s.h)}}
+$('grid').addEventListener('click',e=>{const g=e.target.closest('.cell');if(!g)return;const c=+g.dataset.c,r=+g.dataset.r,k=key(c,r);
+ if(given(ST[P.m],c,r)){audio();beep(r,ac.currentTime,.4);return}
+ change(()=>{if(G.has(k))G.delete(k);else{G.add(k);audio();beep(r,ac.currentTime,.4)}})});
+$('run').onclick=()=>{if(playing){stop();draw()}else play(G)};
+$('model').onclick=()=>{play(target(ST[P.m]));speak('','おてほんを ならしているよ','耳で よく きいてみよう。')};
+$('undo').onclick=()=>{const b=hist.pop();if(b){G=new Set(b);P.work[P.m]=b;save();draw()}};
+$('clear').onclick=()=>{stop();P.work[P.m]=[];go(P.m)};
+$('tone').onclick=()=>{tone=(tone+1)%3;$('tone').textContent='ねいろ：'+TONES[tone][1]};
+go(P.m);
+}
+</script>
+</body>
+</html>

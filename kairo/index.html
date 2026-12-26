@@ -91,7 +91,7 @@ h2{margin:0;font-size:26px;line-height:1.2;font-weight:800}
 #up{text-align:center;padding:24px}#up svg{width:min(220px,60vw)}#up p{margin:8px 0 18px}
 @media(max-width:560px){.rank{grid-template-columns:52px minmax(0,1fr)}.rank>svg{width:52px}.rank div{grid-column:1/3}}
 </style>
-<dialog id="map" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="20">じゆうに つくる</button></div></dialog>
+<dialog id="map" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="24">じゆうに つくる</button></div></dialog>
 <dialog id="up" aria-label="ランクアップ"><div id="medal"></div><h2 id="uph"></h2><p id="upp"></p><button class="x" id="upok">つぎへ すすむ</button></dialog>
 <svg id="ghost" viewBox="0 0 100 100"></svg>
 <style>
@@ -111,16 +111,17 @@ h1{font-size:clamp(22px,3vw,30px)}
 <script>
 {
 const W=7,H=5,DX=[1,0,-1,0],DY=[0,1,0,-1],$=i=>document.getElementById(i),KEY='kairo-block-v2',OLD='kairo-block-v1';
-const NAMES={battery:'でんち',wire:'どうせん',bulb:'まめでんきゅう',sw:'スイッチ',motor:'モーター',nail:'てつの くぎ',foil:'アルミはく',wood:'わりばし',gum:'けしゴム'};
+const NAMES={battery:'でんち',wire:'どうせん',bulb:'まめでんきゅう',sw:'スイッチ',motor:'モーター',led:'LED',buz:'ブザー',nail:'てつの くぎ',foil:'アルミはく',wood:'わりばし',gum:'けしゴム'};
 const CONDUCT={nail:1,foil:1};
-const RANKS=[['ひかり みならい','わっかを つくって ひからせる','#e8823a'],['スイッチ めいじん','つけたり けしたり じゆうじざい','#2f9bb3'],['ならべかた はかせ','ちょくれつと へいれつ','#7a9a2e'],['でんち マスター','でんちの かずと むき','#d6455d'],['モーター せんせい','まわす、そして くみあわせる','#7b5bb0']];
+const RANKS=[['ひかり みならい','わっかを つくって ひからせる','#e8823a'],['スイッチ めいじん','つけたり けしたり じゆうじざい','#2f9bb3'],['ならべかた はかせ','ちょくれつと へいれつ','#7a9a2e'],['でんち マスター','でんちの かずと むき','#d6455d'],['モーター せんせい','まわす、そして くみあわせる','#7b5bb0'],['ひかりと おと はかせ','LEDと ブザー','#c77d0a']];
 /* はじめの形: w=導線 B=電池 b=逆向き電池 L=豆電球 S=スイッチ M=モーター */
 const E='.......',RING=(top,bot='.wwBww.',mid='.w...w.')=>[E,top,mid,bot,E].join('');
-const CH={w:['wire',0],B:['battery',0],b:['battery',2],L:['bulb',0],S:['sw',0],M:['motor',0]};
+const CH={w:['wire',0],B:['battery',0],b:['battery',2],L:['bulb',0],S:['sw',0],M:['motor',0],D:['led',2],d:['led',0],Z:['buz',0]};
 const board=t=>[...t].map(c=>CH[c]?make(CH[c][0],CH[c][1]):null);
 /* 判定に使う値: r=計算結果 n(k)=部品の数 T()=スイッチの全パターンの結果 */
 const B=r=>Object.values(r.pow),M=r=>Object.values(r.mot),all=(a,n,f)=>a.length>=n&&a.every(f),bright=p=>p>.17,strong=p=>p>.6;
-const w='wire',ba='battery',bu='bulb',sw='sw',mo='motor';
+const D=r=>Object.values(r.led),Z=r=>Object.values(r.buz),lit=r=>D(r).some(i=>i>.02),rings=r=>Z(r).some(i=>Math.abs(i)>.05);
+const w='wire',ld='led',bz='buz',ba='battery',bu='bulb',sw='sw',mo='motor';
 const ST=[
  {t:'あと 1こで ひかるよ',h:'みぎの すきまに、どうせんを おいてみよう。',l:'でんちから でて でんちに もどる「わっか」を、かいろ と いうよ。',p:[w],s:RING('.wwLww.','.wwBww.','.w.....'),ok:r=>r.lit.length>0},
  {t:'すきまが 2つ あるよ',h:'まめでんきゅうと どうせんを おいて、わっかに しよう。',l:'わっかが 1かしょでも きれていると、ひからないんだね。',p:[w,bu],s:RING('.ww.ww.','.wwB.w.'),ok:r=>r.lit.length>0},
@@ -142,16 +143,26 @@ const ST=[
  {t:'はんたいに まわそう',h:'やじるしと はんたいに まわすには、なにを まわせば いいかな？',l:'でんきの ながれる むきを かえると、モーターの まわる むきも かわるよ。',p:[w],s:RING('.wwMww.','.wwbww.'),ok:r=>M(r).some(i=>i<-.05)},
  {t:'スイッチ 1こで ぜんぶ うごかそう',h:'あかるい まめでんきゅうと モーターを、スイッチ 1こで いっしょに つけたり けしたり。',l:'わかれるまえの みちに スイッチを おくと、ぜんぶ まとめて とめられるよ。',p:[w,bu,mo,sw],s:RING('.wwLww.'),ok:(r,n,T)=>n(ba)==1&&T().length==2&&!T()[0].lit.length&&M(T()[0]).every(i=>Math.abs(i)<.01)&&B(T()[1]).some(bright)&&M(T()[1]).some(i=>Math.abs(i)>.12)},
  {t:'そつぎょう もんだい',h:'でんち 2こ。まめでんきゅうは ずっと すごく あかるく、モーターだけ スイッチで とめよう。',l:'これで きみは モーター せんせい！ つぎは「じゆうに つくる」で はつめいしよう。',p:[w,ba,bu,mo,sw],s:RING('.wwLww.'),ok:(r,n,T)=>n(ba)==2&&T().length==2&&T().every(x=>B(x).some(strong))&&M(T()[0]).every(i=>Math.abs(i)<.01)&&M(T()[1]).some(i=>Math.abs(i)>.2)},
- {t:'じゆうに つくる',h:'すきな ブロックで、すきな かいろを つくろう。',l:'',p:[ba,w,bu,sw,mo],s:E.repeat(H),ok:()=>false}];
+ {t:'LEDを ひからせよう',h:'LEDは でんち 1こでは ひからないよ。すきまに でんちを もう 1こ いれよう。',l:'LEDを ひからせるには、でんきを おしだす ちからが たくさん いるんだ。',p:[ba,w],s:RING('.wwDww.','.w.Bww.'),ok:(r,n)=>n(ba)==2&&lit(r)},
+ {t:'LEDには むきが ある',h:'でんちは 2こ あるのに ひからない。LEDを タッチして「まわす」を 2かい。',l:'LEDは 1つの むきにしか でんきを とおさないよ。まめでんきゅうとは ちがうね。',p:[w],s:RING('.wwdww.','.wBwBw.'),ok:lit},
+ {t:'よびりんを つくろう',h:'ブザーと スイッチを いれて、おした ときだけ ならそう。',l:'いえの よびりんも、おすと わっかが つながる しくみだよ。',p:[w,bz,sw],s:RING('.w..ww.'),ok:(r,n,T)=>T().length==2&&!rings(T()[0])&&rings(T()[1])},
+ {t:'ひかって なる けいほうき',h:'でんち 2こ。スイッチ 1こで、LEDと ブザーを いっしょに うごかそう。みちは 2つに わけるよ。',l:'ひかりと 音で しらせる しくみが できた！ ふみきりも けいほうきも 同じ なかまだね。',p:[w,ba,ld,bz,sw],s:RING('.ww.ww.'),ok:(r,n,T)=>n(ba)==2&&T().length==2&&!lit(T()[0])&&!rings(T()[0])&&lit(T()[1])&&rings(T()[1])},
+ {t:'じゆうに つくる',h:'すきな ブロックで、すきな かいろを つくろう。',l:'',p:[ba,w,bu,sw,mo,ld,bz],s:E.repeat(H),ok:()=>false}];
 const fresh=()=>({m:0,done:[],boards:{}});
-let A={v:2,p:0,players:[fresh(),fresh()]},S={cells:[]},P=A.players[0],tool='wire',sel=-1,hist=[],drag=null,res;
-const free=i=>i==20||i==0||P.done.includes(i)||P.done.includes(i-1);
+let A={v:3,p:0,players:[fresh(),fresh()]},S={cells:[]},P=A.players[0],tool='wire',sel=-1,hist=[],drag=null,res;
+const free=i=>i==24||i==0||P.done.includes(i)||P.done.includes(i-1);
 const rankOf=i=>i/4|0,has=r=>[0,1,2,3].every(k=>P.done.includes(r*4+k));
 
 const at=(i,d)=>{const x=i%W+DX[d],y=(i/W|0)+DY[d];return x<0||y<0||x>=W||y>=H?-1:y*W+x};
 
 /* 回路の計算（節点解析）。電池1.5V・内部抵抗0.3Ω、豆電球10Ω、導線0.01Ω */
 function solve(cells){
+ let on={},out;
+ for(let k=0;k<6;k++){out=nodal(cells,on);let same=true;
+  for(const i in out.u){const q=on[i]?out.cur[i]>0:out.u[i]>2;if(q!=!!on[i]){on[i]=q;same=false}}
+  if(same)break}
+ return out}
+function nodal(cells,on){
  const node={};let n=0;
  cells.forEach((c,i)=>{if(c)node[i]=c.k=='wire'?[n,n++]:[n++,n++]});
  const term=(i,d)=>{const c=cells[i];if(!c)return -1;if(c.k=='wire')return node[i][0];return d==c.r?node[i][1]:d==(c.r+2)%4?node[i][0]:-1};
@@ -162,18 +173,26 @@ function solve(cells){
   const[a,b]=node[i];
   if(c.k=='bulb'||c.k=='motor')add(a,b,.1);if(CONDUCT[c.k])add(a,b,100);
   if(c.k=='sw'&&c.on)add(a,b,100);
+  if(c.k=='buz')add(a,b,.05);
+  if(c.k=='led'&&on[i]){add(a,b,.1);G[a][n]+=.2;G[b][n]-=.2}
   if(c.k=='battery'){add(a,b,1/.3);G[b][n]+=5;G[a][n]-=5}});
  for(let p=0;p<n;p++){let m=p;for(let r=p+1;r<n;r++)if(Math.abs(G[r][p])>Math.abs(G[m][p]))m=r;[G[p],G[m]]=[G[m],G[p]];
   for(let r=0;r<n;r++)if(r!=p&&G[r][p]){const f=G[r][p]/G[p][p];for(let k=p;k<=n;k++)G[r][k]-=f*G[p][k]}}
- const v=G.map((r,i)=>r[n]/r[i]),arms={},cur={},hot=[];
+ const v=G.map((r,i)=>r[n]/r[i]),arms={},cur={},hot=[],u_={};
  for(const[i,d,j,a,b]of links){const I=(v[a]-v[b])*100;(arms[i]??={})[d]=I;(arms[j]??={})[d+2]=-I}
  cells.forEach((c,i)=>{if(!c||c.k=='wire')return;const[a,b]=node[i],u=v[a]-v[b];
-  cur[i]=c.k=='bulb'||c.k=='motor'?u*.1:CONDUCT[c.k]?u*100:c.k=='sw'?(c.on?u*100:0):c.k=='battery'?(1.5+u)/.3:0;
+  cur[i]=c.k=='bulb'||c.k=='motor'?u*.1:CONDUCT[c.k]?u*100:c.k=='sw'?(c.on?u*100:0):c.k=='battery'?(1.5+u)/.3:c.k=='buz'?u*.05:c.k=='led'?(on[i]?(u-2)*.1:0):0;
+  if(c.k=='led')u_[i]=u;
   if(c.k=='battery'&&Math.abs(cur[i])>2)hot.push(i)});
- const pow={},mot={},bat=[];cells.forEach((c,i)=>{if(c?.k=='motor')mot[i]=cur[i];if(c?.k=='battery')bat.push(cur[i])});cells.forEach((c,i)=>{if(c?.k=='bulb')pow[i]=cur[i]**2*10});
- return{arms,cur,hot,pow,mot,bat,lit:Object.values(pow).filter(p=>p>.008)}
+ const pow={},mot={},bat=[],led={},buz={};cells.forEach((c,i)=>{if(c?.k=='led')led[i]=cur[i];if(c?.k=='buz')buz[i]=cur[i];if(c?.k=='motor')mot[i]=cur[i];if(c?.k=='battery')bat.push(cur[i])});cells.forEach((c,i)=>{if(c?.k=='bulb')pow[i]=cur[i]**2*10});
+ return{arms,cur,hot,pow,mot,bat,led,buz,u:u_,lit:Object.values(pow).filter(p=>p>.008)}
 }
 
+/* ブザーの 音。ゆびで さわった あとに 鳴る */
+let ac,rang=false;
+const wake=()=>{try{ac||=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume()}catch{}};
+addEventListener('pointerdown',wake);
+function beep(){wake();if(!ac)return;for(let k=0;k<3;k++){const t=ac.currentTime+k*.22,o=ac.createOscillator(),v=ac.createGain();o.type='square';o.frequency.value=880;v.gain.setValueAtTime(.06,t);v.gain.setValueAtTime(0,t+.14);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.15)}}
 /* 絵 */
 const line=(x1,y1,x2,y2,I)=>Math.abs(I)<.01?'':`<path class="flow" style="--t:${Math.max(.18,Math.min(1.6,.12/Math.abs(I))).toFixed(2)}s" d="M${I>0?`${x1} ${y1}L${x2} ${y2}`:`${x2} ${y2}L${x1} ${y1}`}"/>`;
 const CU='stroke="#c96b2c" stroke-width="16" stroke-linecap="butt"';
@@ -191,6 +210,8 @@ function art(c,arms={},I=0,p=0,hot=false){
  if(c.k=='bulb'){const b=Math.min(1,Math.sqrt(p/.21)),up=-c.r*90;
   g=`<path ${CU} d="M0 50H100"/>${flow}<g transform="rotate(${up} 50 50)"><circle cx="50" cy="42" r="27" fill="${p>.008?`color-mix(in srgb,#ffd21f ${Math.round(30+70*b)}%,#dfe9ea)`:'#dfe9ea'}" stroke="#2a1a14" stroke-width="4"/><path d="M42 62V46l5 6 3-8 3 8 5-6v16" fill="none" stroke="${p>.008?'#d64a00':'#6d777a'}" stroke-width="3.5" stroke-linejoin="round"/><path d="M36 28a18 18 0 0 1 9-7" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/><rect x="37" y="66" width="26" height="17" rx="4" fill="#7c868a"/><path d="M37 74h26" stroke="#4e575a" stroke-width="3"/></g>`}
  if(c.k=='motor'){const on=Math.abs(I)>.02;g=`<path ${CU} d="M0 50H100"/>${flow}<circle cx="50" cy="50" r="33" fill="#8a979c" stroke="#2a1a14" stroke-width="4"/><g${on?` class="spin" style="animation-duration:${(.13/Math.abs(I)).toFixed(2)}s;animation-direction:${I>0?'normal':'reverse'}"`:''}><path d="M50 50C36 40 38 22 50 22S58 40 50 50C60 36 78 38 78 50S60 58 50 50C64 60 62 78 50 78S42 60 50 50C40 64 22 62 22 50S40 42 50 50" fill="#fff6e6" stroke="#2a1a14" stroke-width="2.5"/><circle cx="50" cy="29" r="4.5" fill="#c4301e"/></g><circle cx="50" cy="50" r="6" fill="#c4301e"/>${on?`<g transform="${I>0?'':'translate(100 0) scale(-1 1)'}"><path d="M22 19A42 42 0 0 1 74 16" fill="none" stroke="#1587a3" stroke-width="6"/><path d="M69 6L86 24L64 26z" fill="#1587a3"/></g>`:''}`}
+ if(c.k=='led'){const on=I>.02;g=`<path ${CU} d="M0 50H100"/>${flow}<circle cx="50" cy="50" r="31" fill="${on?'#ff4a3d':'#f3c9c4'}" stroke="#2a1a14" stroke-width="4"/><path d="M37 34L66 50L37 66z" fill="#2a1a14"/><path d="M68 33v34" stroke="#2a1a14" stroke-width="6"/>${on?'<path d="M50 12V2M76 22L84 13M24 22L16 13" stroke="#ff4a3d" stroke-width="6" stroke-linecap="round"/>':''}`}
+ if(c.k=='buz'){const on=Math.abs(I)>.05;g=`<path ${CU} d="M0 50H100"/>${flow}<g${on?' class="hot"':''}><circle cx="50" cy="50" r="31" fill="#2a1a14"/><circle cx="50" cy="50" r="19" fill="#55433b"/><circle cx="50" cy="50" r="7" fill="#ffd93b"/></g>${on?'<path d="M30 14Q50 2 70 14M30 86Q50 98 70 86" fill="none" stroke="#1587a3" stroke-width="6" stroke-linecap="round"/>':''}`}
  const ends=`<path ${CU} d="M0 50H16M84 50H100"/>`;
  if(c.k=='nail')g=ends+`<path d="M14 36v28M14 50H74" stroke="#5d6b72" stroke-width="11" stroke-linecap="round"/><path d="M74 44L90 50L74 56z" fill="#5d6b72"/><path d="M22 47H70" stroke="#c9d3d7" stroke-width="3"/>${flow}`;
  if(c.k=='foil')g=ends+`<path d="M12 34L30 28L48 34L68 27L88 35L85 52L89 68L66 73L47 67L28 74L11 66L15 50z" fill="#c4ced3" stroke="#6d777a" stroke-width="3"/><path d="M30 28L38 50L28 74M68 27L58 48L66 73M38 50H58" fill="none" stroke="#fff" stroke-width="3"/>${flow}`;
@@ -204,7 +225,7 @@ function tray(){const p=ST[P.m].p;if(!p.includes(tool))tool=p[0];$('tray').class
  $('tray').innerHTML=p.map(k=>`<button data-k="${k}"><svg viewBox="0 0 100 100" aria-hidden="true">${art(make(k))}</svg>${NAMES[k]}</button>`).join('')}
 function go(m){P.m=m;S.cells=P.boards[m]||board(ST[m].s);sel=-1;hist=[];tray();draw();judge(0,false,true);save()}
 function draw(focus=-1){
- res=solve(S.cells);let a='',b='',glow='';
+ res=solve(S.cells);const now=Object.values(res.buz).some(i=>Math.abs(i)>.05);if(now&&!rang)beep();rang=now;let a='',b='',glow='';
  for(let i=0;i<W*H;i++){const x=i%W*100,y=(i/W|0)*100,c=S.cells[i],moving=drag?.from===i&&drag.moved;
   a+=`<rect x="${x+5}" y="${y+5}" width="90" height="90" rx="15" fill="#21454f"/><circle cx="${x+50}" cy="${y+50}" r="5" fill="#3b6672"/>`;
   const label=`${(i/W|0)+1}だんめ ${i%W+1}れつめ ${c?NAMES[c.k]:'あき'}`;
@@ -214,8 +235,8 @@ function draw(focus=-1){
  if(focus>=0)$('board').querySelector(`[data-i="${focus}"]`).focus({preventScroll:true});
  const c=S.cells[sel];$('turn').disabled=!c||c.k=='wire';$('del').disabled=!c;$('undo').disabled=!hist.length;
  const m=P.m,k=rankOf(m),btn=i=>`<button data-m="${i}" class="${P.done.includes(i)?'done':''}" aria-pressed="${i==m}" ${free(i)?'':'disabled'} aria-label="ステージ${i+1}${P.done.includes(i)?' クリア':free(i)?'':' まだ ひらいていない'}">${i+1}</button>`;
- $('missions').innerHTML=m<20?[0,1,2,3].map(i=>btn(k*4+i)).join(''):'';
- $('goal').innerHTML=(m<20?`ランク${k+1}　ステージ${m+1}　`:'')+`${ST[m].t}<small>${ST[m].h}</small>`;
+ $('missions').innerHTML=m<24?[0,1,2,3].map(i=>btn(k*4+i)).join(''):'';
+ $('goal').innerHTML=(m<24?`ランク${k+1}　ステージ${m+1}　`:'')+`${ST[m].t}<small>${ST[m].h}</small>`;
  $('who').innerHTML=[0,1].map(i=>`<button data-p="${i}" aria-pressed="${i==A.p}">${i+1}ばんさん</button>`).join('');
  $('ranks').innerHTML=RANKS.map((r,i)=>`<section class="rank">${medal(i,has(i))}<span><b>ランク${i+1}　${r[0]}</b><small>${r[1]}</small></span><div>${[0,1,2,3].map(j=>btn(i*4+j)).join('')}</div></section>`).join('');
  for(const t of $('tray').children)t.setAttribute('aria-pressed',t.dataset.k==tool);
@@ -232,11 +253,14 @@ function judge(before,toggled,quiet=false){
  if(st.ok(res,cnt,T,toggled)&&(!memo||memo.every(r=>!r.hot.length))){const first=!P.done.includes(m);
   if(first){P.done.push(m);draw();if(has(rankOf(m)))rankUp(rankOf(m))}
   return speak('on',`ステージ${m+1} クリア！`,st.l,true)}
- if(m==20&&!cs.length)return speak('',st.t,st.h);
+ if(m==24&&!cs.length)return speak('',st.t,st.h);
  if(M(res).some(i=>Math.abs(i)>.02)&&!n)return speak('on','モーターが まわっているよ','やじるしは まわる むきだよ。');
- if(n){const mx=Math.max(...res.lit);return speak(m==20?'on':'',mx>.6?'すごく あかるい！':mx>.17?'ひかった！':'ひかったけど、ちょっと くらいね',m<20?'もくひょうまで もう すこし。'+st.h:mx>.17?'きいろい つぶは、でんきの ながれだよ。':'まめでんきゅうが 1れつに ならぶと、でんきが ながれにくく なるよ。')}
+ if(n){const mx=Math.max(...res.lit);return speak(m==24?'on':'',mx>.6?'すごく あかるい！':mx>.17?'ひかった！':'ひかったけど、ちょっと くらいね',m<24?'もくひょうまで もう すこし。'+st.h:mx>.17?'きいろい つぶは、でんきの ながれだよ。':'まめでんきゅうが 1れつに ならぶと、でんきが ながれにくく なるよ。')}
+ if(rings(res))return speak('on','ブザーが なっているよ',m<24?'もくひょうまで もう すこし。'+st.h:'ブザーは でんきが ながれると 音が 出るよ。');
+ if(lit(res))return speak('on','LEDが ひかった！',m<24?'もくひょうまで もう すこし。'+st.h:'LEDは むきと でんちの かずが だいじ。');
+ if(cnt('led')&&cnt('battery'))return speak('','LEDが ひからないね','でんちは 2こ ちょくれつに して、LEDの むきも たしかめよう。');
  if(!cnt('battery'))return speak('','でんちを おいてみよう','でんちが ないと、でんきは ながれないよ。');
- if(!cnt('bulb')&&!cnt('motor'))return speak('',st.t,'ブロックを ゆびで はこんで、わっかの なかに おいてみよう。');
+ if(!cnt('bulb')&&!cnt('motor')&&!cnt('buz'))return speak('',st.t,'ブロックを ゆびで はこんで、わっかの なかに おいてみよう。');
  if(cs.some(c=>c.k=='wood'||c.k=='gum'))return speak('','でんきを とおさない ものが あるみたい','ちがう ものに かえて ためしてみよう。');
  if(cs.some(c=>c.k=='sw'&&!c.on))return speak('','スイッチが ひらいているよ','スイッチを タッチすると、とじるよ。');
  if(cnt('battery')>1&&m>11)return speak('','でんちの むきを たしかめよう','＋と ＋が むかいあうと、でんきは ながれないよ。でんちを えらんで「まわす」を おしてみよう。');
@@ -245,7 +269,7 @@ function judge(before,toggled,quiet=false){
 const save=()=>{if(hist.length||P.boards[P.m])P.boards[P.m]=S.cells;try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
 const copy=()=>JSON.parse(JSON.stringify(S.cells));
 function rankUp(k){$('medal').innerHTML=medal(k,true);$('uph').textContent=`ランク${k+1} クリア！`;$('upp').textContent=`「${RANKS[k][0]}」の バッジを てにいれた！`;$('up').showModal()}
-function next(){$('up').close();go(P.m<19&&free(P.m+1)?P.m+1:20)}
+function next(){$('up').close();go(P.m<23&&free(P.m+1)?P.m+1:24)}
 function change(f,{toggled=false,focus=-1,old}={}){const before=res.lit.length;hist.push(old||copy());if(hist.length>50)hist.shift();f();draw(focus);judge(before,toggled);save()}
 function make(k,r=0){return{k,r,...(k=='sw'?{on:false}:{})}}
 /* たての すきまに おいたら、じどうで たてむきに する */
@@ -294,8 +318,9 @@ $('clear').onclick=()=>change(()=>{S.cells=board(ST[P.m].s);sel=-1});
 const ls=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 /* 前の版（4ミッション）の記録を 新しいステージ番号へ うつす */
 const conv=o=>{const to=[0,4,9,12],a={v:2,p:0,players:[fresh(),fresh()]},q=a.players[0];q.done=(o.done||[]).map(i=>to[i]);q.m=to[o.m|0]??0;q.boards[q.m]=o.cells;return a};
-const boot=d=>{const got=d?.v==2?d:d?.cells?conv(d):ls(KEY)||(o=>o?.cells?.length==W*H?conv(o):null)(ls(OLD));
- if(got?.players?.length==2)A=got;P=A.players[A.p];go(P.m)};
+const boot=d=>{const got=d?.v>=2?d:d?.cells?conv(d):ls(KEY)||(o=>o?.cells?.length==W*H?conv(o):null)(ls(OLD));
+ if(got?.players?.length==2)A=got;
+ if(A.v<3){for(const q of A.players){if(q.boards[20]){q.boards[24]=q.boards[20];delete q.boards[20]}if(q.m==20)q.m=24}A.v=3}P=A.players[A.p];go(P.m)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>A);
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }

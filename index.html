@@ -64,15 +64,15 @@ const $=i=>document.getElementById(i),K='#22304a';
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 /* アプリを ふやすときは、ここに 1ぎょう たす。src が ないものは「もうすぐ」になる */
 const APPS={
- kairo:{t:'ひかる かいろブロック',d:'でんちと まめでんきゅうを つないで ひからせよう。',src:'kairo/index.html',key:'kairo-block-v2',per:4,n:5,
+ kairo:{t:'ひかる かいろブロック',d:'でんちと まめでんきゅうを つないで ひからせよう。',src:'kairo/index.html',key:'kairo-block-v2',per:4,n:6,
   art:'<rect width="210" height="130" fill="#17333b"/><circle cx="105" cy="42" r="52" fill="#ffd93b" opacity=".28"/><path d="M45 42H165V98H45z" fill="none" stroke="#c96b2c" stroke-width="10"/><circle cx="105" cy="38" r="20" fill="#ffd93b" stroke="#22304a" stroke-width="3"/><rect x="97" y="57" width="16" height="11" rx="3" fill="#8b979b"/><rect x="80" y="84" width="46" height="28" rx="6" fill="#22304a"/><rect x="104" y="84" width="22" height="28" rx="6" fill="#ec9b1c"/><path d="M87 98h10M110 98h10M115 93v10" stroke="#fff" stroke-width="3"/>'},
- koro:{t:'ころころ そうち',d:'さかや ドミノを ならべて、たまを ゴールへ はこぼう。',src:'koro/index.html',key:'koro-souchi-v1',per:3,n:4,
+ koro:{t:'ころころ そうち',d:'さかや ドミノを ならべて、たまを ゴールへ はこぼう。',src:'koro/index.html',key:'koro-souchi-v1',per:3,n:5,
   art:'<rect width="210" height="130" fill="#fffaf0"/><rect y="118" width="210" height="12" fill="#b9742f"/><path d="M20 40L95 66" stroke="#b9742f" stroke-width="9" stroke-linecap="round"/><circle cx="38" cy="32" r="11" fill="#e2382b"/><path d="M108 82v36M126 82v36M146 86l-6 32" stroke="#0e7f86" stroke-width="8" stroke-linecap="round"/><path d="M158 84v32h38V84" fill="none" stroke="#7b4fc4" stroke-width="7" stroke-linejoin="round"/>'},
  robo:{t:'ロボット めいれいブロック',d:'まえへ、みぎへ。めいれいを ならべて ロボットを うごかそう。',src:'robo/index.html',key:'robo-meirei-v1',per:4,n:4,
   art:'<rect width="210" height="130" fill="#cfe2fb"/><path d="M0 98H210M52 66V130M105 66V130M158 66V130" stroke="#8db6ec" stroke-width="3"/><rect x="78" y="30" width="54" height="42" rx="12" fill="#2b6fd6"/><circle cx="94" cy="50" r="6" fill="#fff"/><circle cx="116" cy="50" r="6" fill="#fff"/><rect x="86" y="76" width="38" height="28" rx="6" fill="#1c4f9e"/><path d="M148 88h26m-10-10l12 10l-12 10" stroke="#e2382b" stroke-width="6" fill="none"/>'},
- oto:{t:'おとと もようの アトリエ',d:'マスを ぬると、おとと もようが うまれるよ。',
+ oto:{t:'おとと もようの アトリエ',d:'マスを ぬると、おとと もようが うまれるよ。',src:'oto/index.html',key:'oto-atorie-v1',per:3,n:4,
   art:'<rect width="210" height="130" fill="#ffe3f1"/>'+[0,1,2,3,4,5,6].map(i=>`<rect x="${12+i*27}" y="${[74,46,18,46,74,46,18][i]}" width="23" height="23" rx="6" fill="${['#d6459a','#f59a1b','#2b6fd6','#e2382b','#7b4fc4','#1f9e8c','#ffc62b'][i]}"/>`).join('')+'<path d="M12 112H198" stroke="#d6459a" stroke-width="5" stroke-linecap="round"/>'},
- kata:{t:'かたちと かずの パズル',d:'かたちを まわして、ならべて、ぴったり はめよう。',
+ kata:{t:'かたちと かずの パズル',d:'かたちを まわして、ならべて、ぴったり はめよう。',src:'kata/index.html',key:'kata-puzzle-v1',per:3,n:4,
   art:'<rect width="210" height="130" fill="#e7dcfa"/><path d="M30 105L75 30L120 105z" fill="#7b4fc4"/><rect x="108" y="62" width="44" height="44" fill="#ffc62b"/><path d="M152 106V34l36 72z" fill="#e2382b"/>'}};
 const CARS=[
  ['S','かがく','でんきや ひかりの ふしぎ','#e2382b','#a81f14',['kairo'],'<path d="M-52 0L-30 -46V-74h22v28L14 0z" fill="#dff6f4" stroke="#22304a" stroke-width="5" stroke-linejoin="round"/><path d="M-43 -10L-32 -32H-6L5 -10z" fill="#1f9e8c"/><circle cx="-24" cy="-88" r="7" fill="#1f9e8c"/><circle cx="-10" cy="-102" r="5" fill="#1f9e8c"/><circle cx="44" cy="-58" r="30" fill="#ffd93b" stroke="#22304a" stroke-width="5"/><path d="M34 -30h20v28H34z" fill="#8b979b" stroke="#22304a" stroke-width="5"/><path d="M36 -56l8 8l8 -8" fill="none" stroke="#d65a00" stroke-width="4"/>'],

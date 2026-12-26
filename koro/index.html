@@ -67,7 +67,7 @@ h2{margin:0;font-size:26px;line-height:1.2;font-weight:800}
 @media(max-width:560px){.rank{grid-template-columns:52px minmax(0,1fr)}.rank>svg{width:52px}.rank div{grid-column:1/3}}
 #ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:9;display:none;overflow:visible}
 </style>
-<dialog id="map" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="12">じゆうに つくる</button></div></dialog>
+<dialog id="map" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="15">じゆうに つくる</button></div></dialog>
 <dialog id="up" aria-label="ランククリア"><div id="medal"></div><h2 id="uph"></h2><p id="upp"></p><button class="x" id="upok">つぎへ すすむ</button></dialog>
 <style>
 /* 高さの 小さい 画面(よこ向きの iPad、ノートPC)では つめて ならべる */
@@ -87,11 +87,11 @@ h1{font-size:clamp(22px,3vw,30px)}
 <script src="sim.js"></script>
 <script>
 {
-const {ST,SIZE,CUP,FLOOR,FAN,stand,build}=Koro,$=i=>document.getElementById(i),KEY='koro-souchi-v1',FREE=12;
-const NAMES={ramp:'さか',tramp:'トランポリン',domino:'ドミノ',fan:'せんぷうき',saw:'シーソー'};
-const RANKS=[['さか みならい','ころがす むきと いきおい','#d9772b'],['ジャンプ めいじん','はねる むきを よそうする','#d6455d'],['ドミノ はかせ','ちからを つぎへ つたえる','#0e7f86'],['はつめい マスター','かぜと、くみあわせ','#7b5bb0']];
+const {ST,SIZE,CUP,FLOOR,FAN,ROPE,stand,build}=Koro,$=i=>document.getElementById(i),KEY='koro-souchi-v1',FREE=15;
+const NAMES={ramp:'さか',tramp:'トランポリン',domino:'ドミノ',fan:'せんぷうき',saw:'シーソー',cat:'とうせきき',pend:'ふりこ'};
+const RANKS=[['さか みならい','ころがす むきと いきおい','#d9772b'],['ジャンプ めいじん','はねる むきを よそうする','#d6455d'],['ドミノ はかせ','ちからを つぎへ つたえる','#0e7f86'],['はつめい マスター','かぜと、くみあわせ','#7b5bb0'],['ゆれと とばし はかせ','ふりこと とうせきき','#3b7a3b']];
 const fresh=()=>({m:0,done:[],boards:{}});
-let A={v:1,p:0,players:[fresh(),fresh()]},P=A.players[0],parts=[],sel=-1,hist=[],drag=null,sim=null,raf=0,trail=[],over=false;
+let A={v:2,p:0,players:[fresh(),fresh()]},P=A.players[0],parts=[],sel=-1,hist=[],drag=null,sim=null,raf=0,trail=[],over=false;
 const free=i=>i==FREE||i==0||P.done.includes(i)||P.done.includes(i-1),rankOf=i=>i/3|0,has=r=>[0,1,2].every(k=>P.done.includes(r*3+k));
 const save=()=>{P.boards[P.m]=parts;try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
 const left=k=>ST[P.m].p[k]-parts.filter(p=>p.k==k).length;
@@ -102,7 +102,9 @@ const ART={
  tramp:'<path d="M-46 11L-54 26M46 11L54 26M-20 0v11M0 0v11M20 0v11" stroke="#2b2320" stroke-width="5" stroke-linecap="round"/><rect x="-60" y="1" width="120" height="10" rx="5" fill="#2b2320"/><rect x="-60" y="-11" width="120" height="11" rx="5.5" fill="#e2382b"/><rect x="-50" y="-9" width="100" height="3" rx="1.5" fill="#ff9a8c"/>',
  domino:'<rect x="-8" y="-42" width="16" height="84" rx="4" fill="#0e7f86"/><rect x="-8" y="-42" width="6" height="84" rx="3" fill="#48b4b6"/><circle cx="1" cy="-20" r="4" fill="#fff"/><circle cx="1" cy="20" r="4" fill="#fff"/>',
  fan:'<rect x="-32" y="-32" width="50" height="64" rx="14" fill="#7b5bb0"/><rect x="-32" y="-32" width="18" height="64" rx="9" fill="#9d82cc"/><path d="M18 -32Q36 0 18 32z" fill="#efe8fb" stroke="#4d3580" stroke-width="4"/><path d="M22 -20L22 20M27 -8V8" stroke="#4d3580" stroke-width="3"/>',
- saw:'<rect x="-120" y="-7" width="240" height="14" rx="7" fill="#d6455d"/><rect x="-120" y="-7" width="240" height="5" rx="2.5" fill="#f28c9d"/><circle r="8" fill="#2b2320"/>'};
+ saw:'<rect x="-120" y="-7" width="240" height="14" rx="7" fill="#d6455d"/><rect x="-120" y="-7" width="240" height="5" rx="2.5" fill="#f28c9d"/><circle r="8" fill="#2b2320"/>',
+ cat:'<circle r="30" fill="#3b7a3b" stroke="#1f4a1f" stroke-width="5"/><circle r="16" fill="#ffc62b"/><path d="M-10 0H22M12 -11L24 0L12 11" fill="none" stroke="#2b2320" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
+ pend:'<path d="M0 0V150" stroke="#2b2320" stroke-width="5"/><circle cy="150" r="22" fill="#2f6fd0" stroke="#173f80" stroke-width="4"/><circle cx="-7" cy="143" r="6" fill="#fff" opacity=".7"/><rect x="-16" y="-9" width="32" height="18" rx="7" fill="#6d6259"/><circle r="5" fill="#2b2320"/>'};
 const BALL=c=>`<circle r="16" fill="${c[0]}"/><path d="M-16 0A16 16 0 0 0 16 0A20 20 0 0 1 -16 0" fill="${c[1]}"/><circle cx="-5" cy="-6" r="4.5" fill="#fff" opacity=".85"/>`,RED=['#e2382b','#a81f14'],YEL=['#f5b400','#b98000'];
 const tf=(x,y,a)=>`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)})`;
 const medal=(i,on)=>`<svg viewBox="0 0 100 100" role="img" aria-label="${on?'バッジ':'まだ もらっていない バッジ'}">${on?`<path d="M30 55L20 96L36 88L46 98L50 62zM70 55L80 96L64 88L54 98L50 62z" fill="#e2382b"/><circle cx="50" cy="42" r="38" fill="${RANKS[i][2]}"/><circle cx="50" cy="42" r="29" fill="#ffc62b"/><g transform="translate(50 42) scale(1.1)">${BALL(RED)}</g>`:'<circle cx="50" cy="46" r="36" fill="none" stroke="#cdb888" stroke-width="5" stroke-dasharray="9 8"/>'}</svg>`;
@@ -120,14 +122,14 @@ function scene(){const st=ST[P.m];let s='<defs><pattern id="peg" width="50" heig
  if(st.cup){const[x,y]=st.cup,w=CUP.w/2,h=CUP.h;s+=`<path d="M${x-w-5} ${y-h}h10v${h-8}h${CUP.w-10}v${8-h}h10v${h}h${-CUP.w-10}z" fill="#0e7f86"/><path d="M${x-w+5} ${y-h+14}h${CUP.w-10}v${h-22}h${10-CUP.w}z" fill="#0e7f86" opacity=".22"/><path d="M${x} ${y-h-52}v28m-12 -11l12 12l12 -12" fill="none" stroke="${st.ball2?'#c98d00':'#e2382b'}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`}
  if(st.bell){const[x,y]=st.bell;s+=`<g id="bell"><path d="M${x} ${y-120}V${y-20}" stroke="#2b2320" stroke-width="4"/><path d="M${x-24} ${y+14}Q${x-16} ${y+6} ${x-16} ${y-8}A16 16 0 0 1 ${x+16} ${y-8}Q${x+16} ${y+6} ${x+24} ${y+14}z" fill="#f5b400" stroke="#8a5f00" stroke-width="3"/><circle cx="${x}" cy="${y+18}" r="6" fill="#8a5f00"/></g>`}
  $('board').innerHTML=s+'</g>'}
-const knob=p=>{const d=SIZE[p.k][0]/2+48,r=p.a*Math.PI/180,o=x=>x<26||x>974;let x=p.x+Math.cos(r)*d,y=p.y+Math.sin(r)*d;if(o(x)||y<26||y>614){x=p.x-Math.cos(r)*d;y=p.y-Math.sin(r)*d}return[x,y]};
+const knob=p=>{if(p.k=='pend'){const r=p.a*Math.PI/180;return[p.x-Math.sin(r)*ROPE,p.y+Math.cos(r)*ROPE]}const d=SIZE[p.k][0]/2+48,r=p.a*Math.PI/180,o=x=>x<26||x>974;let x=p.x+Math.cos(r)*d,y=p.y+Math.sin(r)*d;if(o(x)||y<26||y>614){x=p.x-Math.cos(r)*d;y=p.y-Math.sin(r)*d}return[x,y]};
 
 function ui(){const m=P.m,k=rankOf(m),st=ST[m],btn=i=>`<button data-m="${i}" class="${P.done.includes(i)?'done':''}" aria-pressed="${i==m}" ${free(i)?'':'disabled'} aria-label="ステージ${i+1}${P.done.includes(i)?' クリア':free(i)?'':' まだ ひらいていない'}">${i+1}</button>`;
  $('dots').innerHTML=m<FREE?[0,1,2].map(i=>btn(k*3+i)).join(''):'';
  $('goal').innerHTML=(m<FREE?`ランク${k+1}　ステージ${m+1}　`:'')+`${st.t}<small>${st.h}</small>`;
  $('who').innerHTML=[0,1].map(i=>`<button data-p="${i}" aria-pressed="${i==A.p}">${i+1}ばんさん</button>`).join('');
  $('ranks').innerHTML=RANKS.map((r,i)=>`<section class="rank">${medal(i,has(i))}<span><b>ランク${i+1}　${r[0]}</b><small>${r[1]}</small></span><div>${[0,1,2].map(j=>btn(i*3+j)).join('')}</div></section>`).join('');
- const box={ramp:'-115 -34 230 68',tramp:'-75 -44 150 88',domino:'-75 -46 150 92',fan:'-60 -38 120 76',saw:'-125 -37 250 74'};
+ const box={ramp:'-115 -34 230 68',tramp:'-75 -44 150 88',domino:'-75 -46 150 92',fan:'-60 -38 120 76',saw:'-125 -37 250 74',cat:'-70 -36 140 72',pend:'-190 -10 380 188'};
  $('tray').innerHTML=Object.keys(st.p).map(t=>`<button data-k="${t}" ${left(t)>0&&!sim?'':'disabled'}><svg viewBox="${box[t]}" aria-hidden="true">${ART[t]}</svg><span>${NAMES[t]}</span><b>あと ${left(t)}</b></button>`).join('');
  const p=parts[sel],no=!!sim||!p;$('left').disabled=$('right').disabled=no||p.k=='domino';$('del').disabled=no;$('undo').disabled=!!sim||!hist.length;$('clear').disabled=!!sim||!parts.length;
  $('run').textContent=sim?'とめる':'スタート'}
@@ -163,15 +165,15 @@ function place(p,x,y){p.x=Math.max(10,Math.min(990,snap(x)));if(p.k=='domino')fo
 const hit=(x,y)=>{let best=-1,bd=1e9;parts.forEach((p,i)=>{const r=-p.a*Math.PI/180,dx=x-p.x,dy=y-p.y,u=Math.abs(dx*Math.cos(r)-dy*Math.sin(r)),v=Math.abs(dx*Math.sin(r)+dy*Math.cos(r)),[w,h]=SIZE[p.k],m=p.k=='domino'?12:24;
   if(u<w/2+m&&v<h/2+m){const d=Math.max(0,u-w/2)+Math.max(0,v-h/2)+(p.k=='domino'?u*.1:0);if(d<=bd){bd=d;best=i}}});return best};
 $('board').addEventListener('pointerdown',e=>{if(drag||sim)return;e.preventDefault();const[x,y]=pt(e),q=parts[sel];
- if(q&&q.k!='domino'){const[a,b]=knob(q);if(Math.hypot(x-a,y-b)<42){const near=Math.cos(q.a*Math.PI/180)*(a-q.x)+Math.sin(q.a*Math.PI/180)*(b-q.y);drag={id:e.pointerId,rot:true,i:sel,flip:near<0,was:JSON.stringify(parts)};return}}
+ if(q&&q.k!='domino'){const[a,b]=knob(q);if(Math.hypot(x-a,y-b)<42){const near=Math.cos(q.a*Math.PI/180)*(a-q.x)+Math.sin(q.a*Math.PI/180)*(b-q.y);drag={id:e.pointerId,rot:true,i:sel,flip:near<0&&q.k!='cat'&&q.k!='pend',was:JSON.stringify(parts)};return}}
  const i=hit(x,y);sel=i;if(i>=0)drag={id:e.pointerId,i,dx:parts[i].x-x,dy:parts[i].y-y,sx:x,sy:y,was:JSON.stringify(parts)};draw()});
 $('tray').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled||drag||sim)return;const k=b.dataset.k,w=$('board').getBoundingClientRect().width/1000,[sw,sh]=SIZE[k];
  drag={id:e.pointerId,k,cx:e.clientX,cy:e.clientY,moved:false};const g=$('ghost');g.setAttribute('viewBox',`${-sw/2} ${-sh/2} ${sw} ${sh}`);g.style.width=sw*w+'px';g.style.height=sh*w+'px';g.innerHTML=ART[k];drag.gw=sw*w/2;drag.gh=sh*w/2});
-const newPart=(k,x,y)=>change(()=>{const p={k,x:0,y:0,a:k=='ramp'?20:0};place(p,x,y);parts.push(p);sel=parts.length-1});
+const newPart=(k,x,y)=>change(()=>{const p={k,x:0,y:0,a:{ramp:20,cat:-45,pend:60}[k]||0};place(p,x,y);parts.push(p);sel=parts.length-1});
 addEventListener('pointermove',e=>{const d=drag;if(!d||e.pointerId!=d.id)return;const[x,y]=pt(e);
  if(d.k){if(Math.hypot(e.clientX-d.cx,e.clientY-d.cy)>8)d.moved=true;if(d.moved){const g=$('ghost');g.style.display='block';g.style.transform=`translate(${e.clientX-d.gw}px,${e.clientY-d.gh}px)`}return}
  const p=parts[d.i];
- if(d.rot){let a=Math.atan2(y-p.y,x-p.x)*180/Math.PI+(d.flip?180:0);a=snap(a);if(a>180)a-=360;p.a=a;d.moved=true}
+ if(d.rot){let a=p.k=='pend'?Math.max(-90,Math.min(90,Math.atan2(p.x-x,y-p.y)*180/Math.PI)):Math.atan2(y-p.y,x-p.x)*180/Math.PI+(d.flip?180:0);a=snap(a);if(a>180)a-=360;p.a=a;d.moved=true}
  else{if(!d.moved&&Math.hypot(x-d.sx,y-d.sy)<8)return;d.moved=true;d.out=!inside(x,y);if(!d.out)place(p,x+d.dx,y+d.dy)}
  scene()});
 function drop(e,cancel){const d=drag;if(!d||e.pointerId!=d.id)return;drag=null;$('ghost').style.display='none';const[x,y]=pt(e);
@@ -191,7 +193,8 @@ $('dots').addEventListener('click',pick);$('map').addEventListener('click',pick)
 $('open').onclick=()=>$('map').showModal();$('shut').onclick=()=>$('map').close();$('next').onclick=$('upok').onclick=next;
 $('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){save();A.p=+b.dataset.p;P=A.players[A.p];go(P.m)}});
 document.body.insertAdjacentHTML('beforeend','<svg id="ghost"></svg>');
-const boot=d=>{let g=d?.players?d:null;if(!g)try{g=JSON.parse(localStorage.getItem(KEY))}catch{}if(g?.players?.length==2)A=g;P=A.players[A.p];go(P.m)};
+const boot=d=>{let g=d?.players?d:null;if(!g)try{g=JSON.parse(localStorage.getItem(KEY))}catch{}if(g?.players?.length==2)A=g;
+ if(!(A.v>=2)){for(const q of A.players){if(q.boards[12]){q.boards[15]=q.boards[12];delete q.boards[12]}if(q.m==12)q.m=15}A.v=2}P=A.players[A.p];go(P.m)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>A);hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script>
