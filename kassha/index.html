@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>かっしゃ クレーン</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="stylesheet" href="../kyotsu/shell.css">
+<style>:root{--bg:#c06a00;--dk:#7d4300}.spot{cursor:pointer}#board text{pointer-events:none}@media(min-width:701px) and (orientation:landscape){#tray{grid-template-columns:minmax(0,1fr);grid-auto-rows:98px}}</style>
+</head>
+<body>
+<main>
+<div class="play"><div class="panel"><svg id="board" viewBox="80 0 900 480" role="group" aria-label="かっしゃと にもつ"></svg></div><div class="panel" id="tray"></div></div>
+<div class="tools"><button class="main" id="run">ひっぱる</button><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
+</main>
+<script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script>
+{
+const RANKS=['うえの かっしゃ','うごく かっしゃ','くみあわせる','わけて ささえる','ひもの ながさ','4本 5本の ひも','かっしゃの おもさ','のぼる ゴンドラ','おもりと かっしゃ','かっしゃ マスター'];
+const K='#22304a',R=30,TY=100,BY=330,BAR=374,M=45,KG=[5,10,20],HAND={d:'ゆか',u:'たかい だい',o:'にもつの うえ'},LOADS=[20,40,60,80,100,120];
+let st,m,S,hist,on=false,timer=0,shown=false;
+const col=c=>200+c*60,X=k=>k=='c'?col(0):k=='l'?col(1):col((k[0]=='T'?1.5:.5)+2*k[1]);
+const sum=()=>KG.reduce((a,k)=>a+k*(S.w[k]||0),0),force=()=>st.hand=='w'?sum():st.F,res=()=>KASSHA.calc(st,{...S,F:force()});
+const box=(x,y,t,c=K,f='#ffd23f')=>{const w=[...t].reduce((a,ch)=>a+(ch==' '?8:/[0-9m.]/.test(ch)?15:24),24);return`<g transform="translate(${x} ${y})" pointer-events="none"><rect x="${-w/2}" y="-20" width="${w}" height="40" rx="20" fill="${c}"/><text y="8" text-anchor="middle" font-size="23" font-weight="800" fill="${f}">${t}</text></g>`};
+/* ひもの とおりみち。up は にもつの あがった たかさ。わの まわりは せっせんで むすぶ */
+function route(up,end){const pts=[{x:X(S.start),y:S.start=='c'?58:BAR-up,r:0,o:0},...S.seq.map(k=>({x:X(k),y:k[0]=='T'?TY:BY-up,r:R,k})),{...end,r:0,o:0}];
+ pts.forEach((p,i)=>{if(p.k){const s=pts[i+1].x>=pts[i-1].x?1:-1;p.o=p.k[0]=='T'?s:-s}});
+ let d=`M${pts[0].x} ${pts[0].y}`;const mid=[];
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],D=Math.hypot(b.x-a.x,b.y-a.y),v=Math.atan2(b.y-a.y,b.x-a.x)+Math.asin(Math.max(-1,Math.min(1,(a.r*a.o-b.r*b.o)/D))),nx=Math.sin(v),ny=-Math.cos(v),
+   p=[a.x+a.r*a.o*nx,a.y+a.r*a.o*ny],q=[b.x+b.r*b.o*nx,b.y+b.r*b.o*ny];
+  if(a.r){const A=Math.atan2(a.in[1]-a.y,a.in[0]-a.x),B=Math.atan2(p[1]-a.y,p[0]-a.x),turn=(((B-A)*a.o)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);d+=`A${R} ${R} 0 ${+(turn>Math.PI)} ${+(a.o>0)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`}
+  d+=`L${q[0].toFixed(1)} ${q[1].toFixed(1)}`;b.in=q;mid.push([(p[0]+q[0])/2,(p[1]+q[1])/2])}
+ return{d,mid,pts}}
+const person=(x,y,hx,hy)=>`<g pointer-events="none" stroke-linecap="round" stroke-linejoin="round"><path d="M${x} ${y-62}L${x-13} ${y-5}M${x} ${y-62}L${x+15} ${y-5}" stroke="#2b4a86" stroke-width="15" fill="none"/><path d="M${x} ${y-104}V${y-64}" stroke="#1f9e8c" stroke-width="34"/><path d="M${x} ${y-106}L${hx} ${hy}M${x+4} ${y-100}L${hx+2} ${hy+15}" stroke="#f3c293" stroke-width="11" fill="none"/><circle cx="${x}" cy="${y-142}" r="23" fill="#f3c293"/><path d="M${x-25} ${y-146}a25 25 0 0 1 50 0z" fill="#e2382b"/><path d="M${x-26} ${y-146}h-13" stroke="#e2382b" stroke-width="8"/><circle cx="${x-10}" cy="${y-137}" r="3" fill="${K}"/><path d="M${x-14} ${y-129}q5 4 9 0" stroke="${K}" stroke-width="3" fill="none"/></g>`;
+const pulley=(x,y,a,c)=>`<g transform="translate(${x} ${y})" pointer-events="none"><circle r="${R-2}" fill="${c}"/><g transform="rotate(${a})"><circle r="${R-9}" fill="none" stroke="#fff" stroke-width="5" opacity=".45"/><circle cy="-14" r="4.5" fill="#fff"/><circle cy="14" r="4.5" fill="#fff"/></g><circle r="6" fill="${K}"/></g>`;
+const hook=(x,y,s,pick)=>`<g transform="translate(${x} ${y})">${pick?'<circle r="21" fill="#fff" stroke="#b9a47c" stroke-width="4" stroke-dasharray="9 6"/>':''}<circle r="8" fill="${s?'#e2382b':'#8a96a3'}" stroke="${K}" stroke-width="4"/></g>`;
+const weights=(x,y)=>{const a=KG.flatMap(k=>Array(S.w[k]||0).fill(k)).sort((p,q)=>q-p);let h=`<path d="M${x-34} ${y+8}H${x+34}M${x} ${y}V${y+8}" stroke="${K}" stroke-width="7" stroke-linecap="round"/>`,yy=y+12;a.forEach(k=>{const w=36+k*1.7,t=17+k*.5;h+=`<g class="spot" data-kg="${k}"><rect x="${x-w/2}" y="${yy}" width="${w}" height="${t}" rx="5" fill="#1f9e6e" stroke="#fffaf0" stroke-width="2"/><text x="${x}" y="${yy+t/2+6}" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">${k}</text></g>`;yy+=t});return h};
+function draw(up=0){const r=res(),o=st.hand=='o',wide=o?640:Math.max(col(3)+20,...st.B.map(b=>X('B'+b)+55)),L=165,drop=r.n>0?r.n*up:0;
+ const end=st.hand=='d'?{x:672,y:292}:st.hand=='u'?{x:640,y:112}:o?{x:606,y:BAR-up-118}:{x:680,y:200+Math.min(drop,150)};
+ const P=route(up,end),size=Math.min(66,42+st.W*.2),cx=(L+wide)/2;let h=`<rect x="80" y="456" width="900" height="40" fill="#e9b44c"/><rect x="120" y="20" width="${st.hand=='u'?800:560}" height="30" rx="6" fill="#8a521b"/><path d="M130 50V456" stroke="#8a521b" stroke-width="18"/>`;
+ if(st.H){const y=BAR-st.H*M;h+=`<path d="M145 ${y}H${wide+22}" stroke="#1f9e6e" stroke-width="5" stroke-dasharray="14 9"/>`}
+ if(st.hand=='u')h+=`<path d="M600 262H930M900 262V456" stroke="#8a521b" stroke-width="16" stroke-linecap="round"/>`;
+ /* にもつ */
+ h+=`<g transform="translate(0 ${-up})"><rect x="${L}" y="${BAR-6}" width="${wide-L}" height="14" rx="7" fill="#56657a"/><rect x="${cx-82}" y="${BAR+8}" width="164" height="${size}" rx="8" fill="#e2382b"/><path d="M${cx-82} ${BAR+22}H${cx+82}" stroke="#fff" stroke-width="4" opacity=".5"/><text x="${cx}" y="${BAR+15+size*.68}" text-anchor="middle" font-size="25" font-weight="800" fill="#fff">${o?'ぜんぶで':'にもつ'} ${st.W}</text></g>`;
+ st.T.forEach(i=>h+=`<path d="M${X('T'+i)} 48V${TY}" stroke="#56657a" stroke-width="9"/>`);st.B.forEach(i=>h+=`<path d="M${X('B'+i)} ${BY-up}V${BAR-up}" stroke="#56657a" stroke-width="9"/>`);
+ const ks=[...st.T.map(i=>'T'+i),...st.B.map(i=>'B'+i)];
+ ks.forEach(k=>{if(!S.seq.includes(k))h+=`<circle cx="${X(k)}" cy="${k[0]=='T'?TY:BY-up}" r="27" fill="#fff" stroke="#b9a47c" stroke-width="5" stroke-dasharray="12 8"/>`});
+ if(o)h+=person(638,BAR-up-6,end.x,end.y);
+ S.seq.forEach((k,i)=>h+=pulley(X(k),k[0]=='T'?TY:BY-up,P.pts[i+1].o*drop*(i+1)/(S.seq.length+1)/R*57.3,k[0]=='T'?'#2b6fd6':'#7b4fc4'));
+ h+=`<g fill="none" pointer-events="none" stroke-linejoin="round"><path id="rope" d="${P.d}" stroke="#a86a1c" stroke-width="9"/><path d="${P.d}" stroke="#ffdf9a" stroke-width="4" stroke-dasharray="9 9" stroke-dashoffset="${-drop}"/></g>`;
+ for(const s of 'cl')if(st.s.includes(s)||S.start==s)h+=hook(X(s),s=='c'?58:BAR-up,S.start==s,st.s.length>1&&!st.fix);
+ if(st.pw)S.seq.forEach(k=>{if(k[0]=='B')h+=`<text x="${X(k)}" y="${BY-up+7}" text-anchor="middle" font-size="20" font-weight="800" fill="#fff" stroke="${K}" stroke-width="5" paint-order="stroke">${st.pw}</text>`});
+ if(st.hand=='w')h+=weights(end.x,end.y)+(sum()?'':box(end.x,end.y+38,'おもりは？'))+box(830,250,`おもり ${sum()}`);
+ else{if(!o){const hy=end.y,fy=st.hand=='u'?254:456;h+=`<path d="M${end.x} ${hy}L${end.x-6} ${fy-6}${Array.from({length:Math.min(7,drop/60|0)},(_,i)=>`m-20 ${-i?-5:0}a22 6 0 1 0 44 0a22 6 0 1 0 -44 0m20 0`).join('')}" fill="none" stroke="#c98a35" stroke-width="6" stroke-linejoin="round"/>`+person(end.x+62,fy,end.x,hy)}
+  const tx=o?800:850,ty=st.hand=='u'?310:st.hand=='d'?170:190;h+=box(tx,ty,st.free?'力は じゆう':`力 ${st.F}まで`)+(st.rope?box(tx,ty+48,`ひも ${st.rope}mまで`,'#8a521b','#fff'):'')}
+ if(st.H)h+=box(wide+48,BAR-st.H*M,`${st.H}m`,'#1f9e6e','#fff');
+ if(shown){let c=0;r.s.forEach((s,i)=>{if(s>0){const[x,y]=P.mid[i];h+=`<g transform="translate(${x} ${y})" pointer-events="none"><circle r="16" fill="#ffd23f" stroke="${K}" stroke-width="3"/><text y="7" text-anchor="middle" font-size="20" font-weight="800" fill="${K}">${++c}</text></g>`}})}
+ /* タッチの はんい */
+ if(!up&&!st.fix){ks.forEach(k=>h+=`<circle class="spot" data-k="${k}" cx="${X(k)}" cy="${k[0]=='T'?TY:BY}" r="44" fill="#fff" fill-opacity=".01"/>`);
+  if(st.s.length>1)h+=`<rect class="spot" data-s="c" x="${X('c')-42}" y="20" width="72" height="84" fill="#fff" fill-opacity=".01"/><rect class="spot" data-s="l" x="${X('l')-42}" y="${BAR-10}" width="84" height="76" fill="#fff" fill-opacity=".01"/>`}
+ $('board').innerHTML=h}
+function tray(){const w=st.w,f=st.free;document.querySelector('.play').classList.toggle('wide',!w&&!f);
+ $('tray').innerHTML=w?KG.filter(k=>w[k]).map(k=>`<button data-kg="${k}" ${w[k]-(S.w[k]||0)?'':'disabled'}><svg viewBox="-50 -40 100 80"><rect x="${-20-k}" y="${-14-k*.6}" width="${40+k*2}" height="${28+k*1.2}" rx="8" fill="#1f9e6e"/><text y="9" text-anchor="middle" font-size="26" font-weight="800" fill="#fff">${k}</text></svg><span>おもり ${k}<br>あと ${w[k]-(S.w[k]||0)}</span></button>`).join('')
+  :f?`<button data-f="W"><svg viewBox="-50 -40 100 80"><rect x="-34" y="-28" width="68" height="56" rx="8" fill="#e2382b"/><text y="9" text-anchor="middle" font-size="28" font-weight="800" fill="#fff">${st.W}</text></svg><span>にもつを<br>かえる</span></button><button data-f="hand"><svg viewBox="-50 -40 100 80"><circle cy="-18" r="15" fill="#f3c293"/><path d="M-24 34Q-24 2 0 2T24 34z" fill="#1f9e8c"/></svg><span>ひく ばしょ<br>${HAND[st.hand]}</span></button>`:'';
+ $('undo').disabled=!hist.length;$('hint').hidden=!!f;$('run').textContent=w?'つるして みる':'ひっぱる'}
+const copy=()=>({...S,seq:[...S.seq],w:{...S.w}});
+function stop(){cancelAnimationFrame(timer);on=false;$('run').disabled=false}
+function apply(){if(st.free){st.W=S.W;st.hand=S.hand}}
+function change(f){stop();const b=copy();f();if(JSON.stringify(b)==JSON.stringify(S))return;hist.push(b);apply();shown=false;App.keep(copy());draw();tray();
+ st.w?App.say('つりあうかな？','ささえる ひもの 本数を かぞえて、よそうしてから ためそう。'):App.say('もちあがるかな？',`かっしゃは あと ${st.n-S.seq.length}こ。よそうしてから「ひっぱる」を おそう。`)}
+function run(){if(on)return;const r=res(),t0=performance.now(),me=m,F=force(),w=st.hand=='w';
+ if(r.n<=0){draw();$('board').classList.remove('shake');void $('board').getBoundingClientRect();$('board').classList.add('shake');
+  if(!r.s.some(s=>s>0)&&S.start=='c'&&!S.seq.some(k=>k[0]=='B'))App.say('にもつに ひもが つながって いないよ','にもつの フックか、にもつの かっしゃに かけよう。');
+  else App.say('したへ ひいても、あがらないね','さいごは うえの かっしゃに かけてから、したへ ひこう。');return}
+ const top=w?(F>=r.need?Math.min(150/r.n,135):0):r.lift?Math.min(st.H,st.rope?st.rope/r.n:9)*M:0,ms=top?w&&!r.ok?450:1700:800;
+ on=true;shown=true;$('run').disabled=true;App.say(w?'そーっと…':'うーんしょ…');
+ const step=now=>{if(!on||me!=m)return;const t=Math.max(0,Math.min(1,(now-t0)/ms));draw(top?Math.max(.01,top*(t<.5?2*t*t:1-2*(1-t)**2)):3*Math.abs(Math.sin(t*12.6))+.01);if(t<1){timer=requestAnimationFrame(step);return}
+  if(!top)draw();stop();const q=Math.round(r.need*10)/10,math=`おもさ ${r.W}÷ひも ${r.n}本＝${q}`;
+  if(st.free){App.say(`いる 力は ${q}`,`${math}。${st.H}m あげるのに、ひもを ${r.pull}m ひいたよ。`);return}
+  if(r.ok){App.clear();if(!STAGES[m].l.includes('÷'))$('say').children[1].textContent+=`（${math}）`;return}
+  if(w)App.say(F<r.need?'おもりが かるすぎるよ':'ドスン！ おもりが おもすぎるよ',`ささえる ひもは ${r.n}本。おもさ ${r.W}を ${r.n}つに わけると？`);
+  else if(!r.lift)App.say('おもくて あがらない！',`いる 力は ${q}（${math}）。ささえる ひもを ふやそう。`);
+  else App.say('ひもが たりなくなった！',`${st.H}m×${r.n}本＝${r.pull}m いるよ。ひもの 本数を へらせないかな？`)};
+ timer=requestAnimationFrame(step)}
+function go(i,w){m=i;st={...STAGES[i]};stop();hist=[];shown=false;const f=st.fix?.split(' ');
+ S={start:f?f[0]:st.s[0],seq:f?f.slice(1):[],w:{},...(st.free?{W:st.W,hand:st.hand}:{}),...w};S=copy();apply();draw();tray();
+ st.fix?App.say('おもりを タッチして つるそう','つるした おもりを タッチすると、はずれるよ。'):App.say('まるを タッチして、ひもを かけよう',st.s.length>1?'フックを タッチすると、ひもの はじが うつるよ。':'かけた かっしゃを タッチすると、はずれるよ。')}
+const App=Shell({key:'kassha-v1',title:'かっしゃ クレーン',ranks:RANKS,stages:STAGES,go});
+function touch(k){const i=S.seq.indexOf(k);if(i>=0)change(()=>S.seq=S.seq.slice(0,i));else if(S.seq.length>=st.n)App.say('かっしゃは もう ないよ','かけた かっしゃを タッチすると、はずせるよ。');else change(()=>S.seq.push(k))}
+$('board').addEventListener('click',e=>{if(on)return;const g=e.target.closest('.spot')?.dataset;if(!g)return;if(g.k)touch(g.k);else if(g.s)change(()=>S.start=g.s);else if(g.kg)change(()=>S.w[g.kg]--)});
+const add=b=>{if(on)return;const{kg,f}=b.dataset;if(kg)change(()=>S.w[kg]=(S.w[kg]||0)+1);else if(f=='W')change(()=>S.W=LOADS[(LOADS.indexOf(S.W)+1)%LOADS.length]);else change(()=>S.hand={d:'u',u:'o',o:'d'}[S.hand])};
+pickable($('tray'),add,(b,e)=>{if(inside($('board'),e))add(b)});
+$('run').onclick=run;
+$('hint').onclick=()=>{if(on)return;const[s,...q]=st.sol.split(' '),ring=(x,y,c='#e2382b')=>$('board').insertAdjacentHTML('beforeend',`<circle class="hint" cx="${x}" cy="${y}" r="38" fill="none" stroke="${c}" stroke-width="10"/>`),at=k=>[X(k),k=='c'?58:k=='l'?BAR:k[0]=='T'?TY:BY];
+ draw();const bad=S.seq.findIndex((k,i)=>k!=q[i]);
+ if(S.start!=s){ring(...at(s));App.say('ヒント','ひもの はじを、ひかっている フックに つけよう。')}
+ else if(bad>=0){ring(...at(S.seq[bad]),'#7b4fc4');App.say('ヒント','ひかっている かっしゃを タッチして、はずして みよう。')}
+ else if(S.seq.length<q.length){ring(...at(q[S.seq.length]));App.say('ヒント','つぎは、ひかっている ところに かけよう。')}
+ else if(st.w){shown=true;const r=res();draw();App.say('ヒント',r.need==sum()?'もう できているよ。「つるして みる」を おそう。':`きいろの すうじが、ささえる ひも。おもさ ${r.W}を ${r.n}つに わけよう。`)}
+ else App.say('もう できているよ','「ひっぱる」を おしてみよう。')};
+$('undo').onclick=()=>{if(!hist.length)return;stop();S=hist.pop();apply();shown=false;App.keep(copy());draw();tray();App.say('1つ もどしたよ')};$('clear').onclick=App.reset;
+App.start();
+}
+</script>
+</body>
+</html>
