@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>はしづくり</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="stylesheet" href="../kyotsu/shell.css">
+<style>:root{--bg:#c06a00;--dk:#7d4300}#sky{background:#cdeef5}.panel>#board{touch-action:none;cursor:pointer}#board text{pointer-events:none}@media(min-width:701px) and (orientation:landscape){#tray{grid-template-columns:minmax(0,1fr);grid-auto-rows:98px}}</style>
+</head>
+<body>
+<main>
+<div class="play"><div class="panel" id="sky"><svg id="board" role="group" aria-label="はしを つくる ところ"></svg></div><div class="panel" id="tray"></div></div>
+<div class="tools"><button class="main" id="run">はしらせる</button><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
+</main>
+<script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script>
+{
+const RANKS=['さんかくの ちから','したから ささえる','うえから ささえる','はしを なおそう','つりばし','おもい トラック','てつの ぼう','ばしょの くふう','ぴったりの かず','はしづくり マスター'];
+const K='#22304a',U=100,CARS=Object.keys(HASHI.CAR),KIND=HASHI.KIND,LOOK={w:['#b9742f',17],s:['#7f8fa0',19],r:['#e0a63a',9]};
+let st,m,N,pre,S,hist,sel=null,kind='w',drag=null,on=false,timer=0,bad=[];
+const all=()=>[...pre,...S.q],left=k=>(st[k]||0)-S.q.filter(e=>e.k==k).length,kinds=()=>['w','s','r'].filter(k=>st[k]);
+const depth=()=>Math.max(1,st.dn||0,st.wall||0,...(st.rock||[]).map(r=>r[1]));
+const at=(i,pos)=>{const p=pos?.(i)||[0,0],n=N.get(i);return[(n.x+p[0])*U,(n.y+p[1])*U]};
+const heat=r=>r<.5?'#35c27a':r<.8?'#ffd23f':'#ff3b2f';
+/* ---- え ---- */
+const wheel=(x,r=11)=>`<circle cx="${x}" cy="${-r}" r="${r}" fill="${K}"/><circle cx="${x}" cy="${-r}" r="${r*.45}" fill="#c9d3da"/>`;
+const BODY={
+ kuruma:'<path d="M-84 -12V-34Q-82 -40 -72 -40L-60 -62H-20L-4 -40H10Q18 -38 18 -28V-12z" fill="#e2382b"/><path d="M-62 -40L-54 -55H-42V-40zM-36 -40V-55H-23L-12 -40z" fill="#dff6f4"/>'+wheel(0)+wheel(-60),
+ bus:'<rect x="-116" y="-78" width="136" height="66" rx="10" fill="#1f9e8c"/><path d="M-108 -68h26v24h-26zM-76 -68h26v24h-26zM-44 -68h26v24h-26zM-10 -68h28v30h-28z" fill="#dff6f4"/><path d="M-116 -32H20" stroke="#ffd23f" stroke-width="7"/>'+wheel(0)+wheel(-90),
+ truck:'<rect x="-142" y="-82" width="116" height="66" rx="6" fill="#7b4fc4"/><path d="M-22 -16V-66H4L20 -40V-16z" fill="#ffb02e"/><path d="M-14 -58H1L12 -40H-14z" fill="#dff6f4"/><path d="M-142 -16H16" stroke="#22304a" stroke-width="7"/>'+wheel(0,12)+wheel(-80,12)+wheel(-120,12),
+ train:'<rect x="-66" y="-56" width="80" height="42" rx="14" fill="#22304a"/><path d="M-6 -56V-84H10V-56z" fill="#22304a"/><path d="M-10 -84H14" stroke="#e2382b" stroke-width="8" stroke-linecap="round"/><rect x="-78" y="-84" width="34" height="70" rx="5" fill="#e2382b"/><rect x="-70" y="-74" width="18" height="20" rx="3" fill="#dff6f4"/><circle cx="8" cy="-36" r="8" fill="#ffe25c"/><path d="M-88 -20H-94" stroke="#22304a" stroke-width="8"/><path d="M-226 -58H-94L-102 -16H-218z" fill="#2b6fd6"/><path d="M-216 -58q14 -22 34 -14q18 -14 34 0q26 -10 38 14z" fill="#8a96a3"/>'+[0,-50,-110,-160,-210].map(x=>wheel(x,12)).join('')};
+const stick=([x1,y1],[x2,y2],k,o={})=>{const[c,w]=LOOK[k],p=`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;return`<g fill="none" stroke-linecap="round" ${o.cls?`class="${o.cls}"`:''}><path d="${p}" stroke="${o.pre?'#5b4630':K}" stroke-width="${w+5}"/><path d="${p}" stroke="${o.c||c}" stroke-width="${w}"/>${k=='s'&&!o.c?`<path d="${p}" stroke="#e8eef3" stroke-width="4"/>`:''}${k=='r'&&!o.c?`<path d="${p}" stroke="#fff3cf" stroke-width="3" stroke-dasharray="7 9"/>`:''}</g>`};
+function scene(){const d=depth(),wy=d*U+38;let h=`<rect x="-3000" y="${wy}" width="8000" height="900" fill="#58b7e0"/><path d="M-3000 ${wy}${'q25 -11 50 0t50 0'.repeat(60)}" fill="none" stroke="#fff" stroke-width="5" opacity=".6"/>`;
+ if(!st.dn&&!st.rock)h+=`<g transform="translate(${st.span*U/2} ${wy+6})"><path d="M-58 -20H58L40 10H-40z" fill="#e2382b"/><path d="M-4 -20V-68L34 -28H-4z" fill="#fff"/></g>`;
+ for(const[x,y]of st.rock||[])h+=`<path d="M${x*U-20} ${y*U}H${x*U+20}L${x*U+44} 2000H${x*U-44}z" fill="#8f99a6"/>`;
+ for(const s of[0,1]){const x=s?st.span*U:0,g=s?1:-1;h+=`<path d="M${x} 0H${x+g*3000}V2000H${x}z" fill="#c08b52"/><path d="M${x} 0H${x+g*3000}V26H${x}z" fill="#57b56c"/>`;
+  if(st.tower)h+=`<path d="M${x} 0V${-st.tower*U}" stroke="#a81f14" stroke-width="26" stroke-linecap="round"/><path d="M${x+g*26} 0L${x} ${-st.tower*U+30}" stroke="#a81f14" stroke-width="12"/>`}
+ return h}
+/* o: pos てんの うごき, f ぼうの 力, gone おれた ぼう, car [x,y,かたむき] */
+function draw(o={}){const q=all(),top=Math.max((st.up||0)+.42,(st.tower||0)+.35,1.02),bot=depth()+.75;
+ $('board').setAttribute('viewBox',`-90 ${-top*U} ${st.span*U+180} ${(top+bot)*U}`);let h=scene();
+ const live=q.map((e,i)=>[e,i]).filter(([,i])=>!o.gone?.has(i));
+ h+=live.map(([e,i])=>stick(at(e.a,o.pos),at(e.b,o.pos),e.k,{pre:i<pre.length,c:o.f&&Math.abs(o.f[i])>.2?heat(Math.abs(o.f[i])/KIND[e.k].cap):bad.includes(i)?'#ff3b2f':''})).join('');
+ let d='';for(let x=0;x<=st.span;x++)d+=(x?'L':'M')+at(HASHI.id(x,0),o.pos).map(v=>v.toFixed(1)).join(' ');
+ h+=`<path d="${d}" fill="none" stroke="${K}" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="16 14"/>`;
+ for(const[i,n]of N){const[x,y]=at(i,o.pos),used=!n.y||q.some(e=>e.a==i||e.b==i);if(o.car&&!used&&!n.fix)continue;const ok=sel&&sel!=i&&!HASHI.why(N,sel,i,kind);
+  h+=n.fix?`<rect x="${x-14}" y="${y-14}" width="28" height="28" rx="6" fill="${sel==i?'#ffd23f':ok?'#fff6c9':'#fff'}" stroke="#a81f14" stroke-width="6"/>`:`<circle cx="${x}" cy="${y}" r="${sel==i?19:used?12:14}" fill="${sel==i?'#ffd23f':ok?'#fff6c9':'#fff'}" stroke="${K}" stroke-width="${used?5:4}" ${used||sel==i?'':'stroke-dasharray="7 5"'}/>`;
+  if(ok)h+=`<circle cx="${x}" cy="${y}" r="25" fill="none" stroke="#ff9d1c" stroke-width="5"/>`}
+ const[cx,cy,ca]=o.car||[-34,0,0];h+=`<g transform="translate(${cx} ${cy-(o.car?9:0)}) rotate(${ca})">${BODY[st.car]}</g>`;
+ (o.pop||[]).forEach(([x,y])=>h+=`<g transform="translate(${x} ${y})"><path d="${Array.from({length:16},(_,i)=>`${i?'L':'M'}${((i%2?30:56)*Math.cos(i*Math.PI/8)*1.35).toFixed(0)} ${((i%2?30:50)*Math.sin(i*Math.PI/8)).toFixed(0)}`).join('')}z" fill="#ffd23f" stroke="#e2382b" stroke-width="5"/><text y="9" text-anchor="middle" font-size="26" font-weight="800" fill="#e2382b">ポキッ</text></g>`);
+ $('board').innerHTML=h+(o.extra||'')+'<g id="pre"></g>'}
+function tray(){const k0=kinds();$('tray').innerHTML=k0.map(k=>`<button data-t="${k}" aria-pressed="${k==kind}" ${left(k)>0?'':'disabled'}><svg viewBox="-60 -40 120 80">${stick([-40,22],[40,-22],k)}</svg><span>${KIND[k].name}<br>あと ${left(k)}</span></button>`).join('')+(st.free?`<button data-car="1"><svg viewBox="${st.car=='train'?'-230 -100 250 110':'-150 -100 180 110'}">${BODY[st.car]}</svg><span>${HASHI.CAR[st.car].name}<br>のりものを かえる</span></button>`:'');
+ $('undo').disabled=!hist.length;$('hint').hidden=!!st.free;$('run').textContent=on?'とめる':'はしらせる'}
+/* ---- つくる ---- */
+const copy=()=>({q:S.q.map(e=>({...e})),car:S.car}),keep=()=>App.keep({s:HASHI.text(S.q),car:S.car});
+function change(f,t,d){stop();hist.push(copy());f();if(st.free)st.car=S.car;sel=null;bad=[];if(!left(kind))kind=kinds().find(left)||kind;keep();draw();tray();
+ App.say(t||'じょうぶな はしに なったかな？',d||'さんかくが できていると つよいよ。よそうしてから「はしらせる」を おそう。')}
+function add(a,b){const why=HASHI.why(N,a,b,kind),old=S.q.findIndex(e=>HASHI.same(e,a,b)),name=KIND[kind].name;
+ const no=(t,d='')=>{sel=null;draw();App.say(t,d)};
+ if(why)return no(...{road:['そこは もう みちが あるよ','みちの うえか したに ぼうを つけよう。'],ground:['じめんと じめんは つながなくて いいよ','あかい しかくは うごかない てん。みちと つなごう。'],long:['とおくて とどかないよ',`${name}は、ひかっている てんまで とどくよ。`],through:['あいだに てんが あるよ','1つずつ くぎって つなごう。']}[why]);
+ if(pre.some(e=>HASHI.same(e,a,b))||old>=0&&S.q[old].k==kind)return no('そこには もう ぼうが あるよ');
+ if(left(kind)<=0)return no(`${name}は もう ないよ`,'つけた ぼうを タッチすると、はずせるよ。');
+ change(()=>{if(old>=0)S.q.splice(old,1);S.q.push({k:kind,a,b})})}
+const near=p=>{let b=null,d=46;for(const[i,n]of N){const t=Math.hypot(n.x*U-p.x,n.y*U-p.y);if(t<d){d=t;b=i}}return b};
+const hitStick=p=>{let b=-1,d=24;all().forEach((e,i)=>{const[x,y]=at(e.a),[X,Y]=at(e.b),L=(X-x)**2+(Y-y)**2,t=Math.max(0,Math.min(1,((p.x-x)*(X-x)+(p.y-y)*(Y-y))/L)),r=Math.hypot(x+t*(X-x)-p.x,y+t*(Y-y)-p.y);if(r<d){d=r;b=i}});return b};
+const B=$('board');
+B.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;if(on)return;const p=svgPoint(B,e);drag={from:near(p),p,far:false};try{B.setPointerCapture(e.pointerId)}catch{}});
+B.addEventListener('pointermove',e=>{if(!drag||!e.isPrimary)return;const p=svgPoint(B,e);if(Math.hypot(p.x-drag.p.x,p.y-drag.p.y)>30&&drag.from&&!drag.far){drag.far=true;sel=drag.from;draw()}
+ if(drag.far){const t=near(p),q=t&&t!=drag.from?at(t):[p.x,p.y];$('pre').innerHTML=`<g opacity=".7">${stick(at(drag.from),q,kind)}</g>`}});
+B.addEventListener('pointerup',e=>{const d=drag;drag=null;if(!d||!e.isPrimary)return;const p=svgPoint(B,e),t=near(p);
+ if(d.far){if(t&&t!=d.from)add(d.from,t);else{sel=null;draw();App.say('てんから てんまで ひっぱろう')}return}
+ if(d.from){if(sel&&sel!=d.from)add(sel,d.from);else{sel=sel?null:d.from;draw();App.say(sel?'つぎの てんを タッチしよう':'えらぶのを やめたよ',sel?'オレンジの わの てんまで とどくよ。':'')}return}
+ const i=hitStick(p);if(i>=pre.length)change(()=>{const[e]=S.q.splice(i-pre.length,1);kind=e.k},'ぼうを はずしたよ',' ');else if(i>=0)App.say('その ぼうは はずせないよ','はじめから ついて いる ぼうだよ。');else if(sel){sel=null;draw()}});
+B.addEventListener('pointercancel',()=>{drag=null;sel=null;if(!on)draw()});
+/* ---- はしらせる ---- */
+function stop(){cancelAnimationFrame(timer);on=false;$('run').textContent='はしらせる'}
+const deckY=(x,pos)=>{if(x<=0||x>=st.span)return 0;const i=Math.min(st.span-1,x|0),a=at(HASHI.id(i,0),pos)[1],b=at(HASHI.id(i+1,0),pos)[1];return a+(b-a)*(x-i)};
+function run(){if(on){stop();draw();App.say('とめたよ');return}
+ sel=null;bad=[];const q=all(),r=HASHI.run(st,q),len=Math.max(...HASHI.CAR[st.car].a.map(a=>a[0])),me=m,t0=performance.now(),gone=new Set(),pops=[];on=true;tray();
+ App.say('しゅっぱつ！','みどりは よゆう、きいろは がんばり中、あかは おれそう。');let last=-1;
+ const step=now=>{if(!on||m!=me)return;const s=Math.max(0,now-t0)/1000,x=Math.min(s*1.7,(r.steps.length-1)*.1),i=Math.min(r.steps.length-1,Math.floor(x/.1+1e-6)),F=r.steps[i];
+  while(last<i)for(const j of r.steps[++last].snap){gone.add(j);const e=q[j],a=at(e.a),b=at(e.b);pops.push([(a[0]+b[0])/2,(a[1]+b[1])/2,now])}
+  const pos=k=>F.u(k).map(v=>v*2.5),y=deckY(x,pos),yb=deckY(x-len,pos),done=s*1.7>=(r.steps.length-1)*.1;
+  draw({pos,f:F.f,gone,pop:pops.filter(p=>now-p[2]<900),car:[x*U,y,Math.atan2(y-yb,len*U)*57.3]});
+  if(!done){timer=requestAnimationFrame(step);return}
+  if(!r.ok){fall(q,gone,x,len,r,pops);return}
+  on=false;tray();const hard=r.most?`いちばん がんばった ぼうは、げんかい 10の うち ${Math.max(1,Math.round(r.most*10))}`:'';
+  if(st.free){App.say('わたれた！ すごい はしだね',`${hard}。つかった ぼうは ${S.q.length}本。`);return}
+  App.clear();$('say').children[1].textContent+=r.snapped?'（おれた ぼうが あったけど、のこりが ささえたよ）':`（${hard}）`};
+ timer=requestAnimationFrame(step)}
+/* くずれる ところ：てんを おもりに して、ぼうの ながさを まもりながら おとす */
+function fall(q,gone,x0,len,r,pops){const me=m,P={},wy=depth()*U+60;for(const[i,n]of N)P[i]={x:n.x*U,y:n.y*U,px:n.x*U,py:n.y*U,fix:n.fix};
+ const L=[...Array.from({length:st.span},(_,i)=>[HASHI.id(i,0),HASHI.id(i+1,0)]),...q.filter((_,i)=>!gone.has(i)).map(e=>[e.a,e.b])].map(([a,b])=>[P[a],P[b],Math.hypot(P[a].x-P[b].x,P[a].y-P[b].y)]);
+ const used=new Set(L.flatMap(l=>[l[0],l[1]]));let k=0;const nearCar=p=>p.x>x0*U-len*U-70&&p.x<x0*U+70;
+ const step=()=>{if(!on||m!=me)return;for(let t=0;t<2;t++){for(const p of used){if(p.fix)continue;const vx=(p.x-p.px)*.985,v=(p.y-p.py)*.985;p.px=p.x;p.py=p.y;p.x+=vx;p.y+=v+(p.y>wy?-.04:nearCar(p)&&k<60?.32:.12)}
+   for(let j=0;j<10;j++)for(const[a,b,l]of L){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,w=(d-l)/d/((a.fix?0:1)+(b.fix?0:1)||1);if(!a.fix){a.x+=dx*w;a.y+=dy*w}if(!b.fix){b.x-=dx*w;b.y-=dy*w}}}
+  k++;const pos=i=>[P[i].x/U-N.get(i).x,P[i].y/U-N.get(i).y];
+  const cy=Math.min(deckY(x0,pos),wy+50),ang=Math.atan2(cy-Math.min(deckY(x0-len,pos),wy+50),len*U)*57.3;
+  draw({pos,gone,car:[x0*U,cy,ang],pop:k<50?pops:[]});if(k<95&&!(CALM&&k>2)){timer=requestAnimationFrame(step);return}
+  on=false;bad=[...gone];tray();
+  if(gone.size)App.say('ポキッ！ ぼうが おれちゃった','あかい ぼうに 力が あつまったよ。ちかくに ぼうを ふやして、力を わけよう。');
+  else App.say('ぐにゃり！ かたちが くずれたよ',q.length?'ささえの ない てんや、しかくの ままの ところは ないかな？ さんかくに しよう。':'みちだけだと、つなぎめで まがるよ。ぼうで ささえよう。');
+  timer=setTimeout(()=>{if(!on&&m==me&&!drag&&!sel)draw()},1300)};
+ timer=requestAnimationFrame(step)}
+/* ---- きょうつう ---- */
+function go(i,w){m=i;st={...STAGES[i]};stop();hist=[];bad=[];sel=null;drag=null;N=HASHI.nodes(st);pre=HASHI.parse(st.pre);
+ S={q:HASHI.parse(w?.s).filter(e=>N.has(e.a)&&N.has(e.b)&&st[e.k]),car:st.free&&w?.car||st.car};st.car=S.car;kind=kinds().find(k=>left(k)>0)||kinds()[0];draw();tray();
+ App.say('てんから てんへ、ゆびを すべらせて ぼうを つけよう','てんを じゅんばんに タッチしても つくよ。ぼうを タッチすると、はずれるよ。')}
+const App=Shell({key:'hashi-v1',title:'はしづくり',ranks:RANKS,stages:STAGES,go});
+const pick=b=>{if(on)return;if(b.dataset.car)change(()=>S.car=CARS[(CARS.indexOf(S.car)+1)%CARS.length],'のりものが かわったよ','この はしで わたれるかな？');else{kind=b.dataset.t;draw();tray()}};
+pickable($('tray'),pick,pick);
+$('run').onclick=run;
+$('hint').onclick=()=>{if(on)return;sel=null;bad=[];const sol=HASHI.parse(st.sol),has=(l,e)=>l.some(f=>HASHI.same(f,e.a,e.b)&&f.k==e.k),miss=sol.find(e=>!has(S.q,e)),extra=S.q.find(e=>!has(sol,e));
+ if(!miss){draw();App.say('もう できているよ','「はしらせる」を おしてみよう。');return}
+ if(left(miss.k)<=0&&extra){draw({extra:`<g>${stick(at(extra.a),at(extra.b),extra.k,{c:'#ff3b2f',cls:'hint'})}</g>`});App.say('ヒント','ひかっている ぼうを はずして、ほかに つかおう。');return}
+ kind=miss.k;draw({extra:stick(at(miss.a),at(miss.b),miss.k,{c:'#ff9d1c',cls:'hint'})});tray();App.say('ヒント',`ひかっている ところに「${KIND[miss.k].name}」を つけてみよう。`)};
+$('undo').onclick=()=>{if(!hist.length)return;stop();S=hist.pop();if(st.free)st.car=S.car;sel=null;bad=[];keep();draw();tray();App.say('1つ もどしたよ')};$('clear').onclick=App.reset;
+App.start();
+}
+</script>
+</body>
+</html>
