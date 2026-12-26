@@ -16,7 +16,7 @@
 <div class="play"><div class="panel"><svg id="board" role="group" aria-label="おさら"></svg><div id="quiz" hidden></div></div><div class="panel" id="tray"></div></div>
 <div class="tools"><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['はんぶんと 4つわけ','8つに わける','3つわけと 6つわけ','おなじ おおきさ','のこりは いくつ？',
@@ -59,10 +59,10 @@ function draw(){const n=plates(),room=st.ask||st.guess?100:0;let s='';places=[];
 function quiz(q,done){$('quiz').hidden=!q;if(!q)return;
  $('quiz').innerHTML=`<p>${q.q}</p>`+q.o.map((f,i)=>`<button data-q="${i}" aria-label="${f[1]}ぶんの${f[0]}">${html(f)}</button>`).join('');
  $('quiz').onclick=e=>{const b=e.target.closest('button');if(b)done(+b.dataset.q,b)}}
-function question(){App.say('ぴったり！','さいごの しつもんだよ。');quiz(st.ask,(i,b)=>{if(i==st.ask.a){quiz();App.clear()}else{b.disabled=true;App.say('もういちど かぞえて みよう','のせた ピースは、なんこ あるかな？')}})}
+function question(){App.yay('ぴったり！','さいごの しつもんだよ。');quiz(st.ask,(i,b)=>{if(i==st.ask.a){quiz();App.clear()}else{b.disabled=true;App.miss('もういちど かぞえて みよう','のせた ピースは、なんこ あるかな？')}})}
 const words=()=>{const c={};for(const d of on.flat())c[d]=(c[d]||0)+1;return Object.keys(c).map(d=>`${name(d)}が ${c[d]}こ`).join('、')};
 function check(){quiz();const n=on.flat().length;
- if(st.free){const full=on.filter((_,i)=>filled(i)==ONE).length;App.say(full?`ぴったり ${full}まい！`:n?'いいね！':'すきな ピースを えらぼう',words()||'おさらを タッチすると、のるよ。');return}
+ if(st.free){const full=on.filter((_,i)=>filled(i)==ONE).length;App[full?'yay':'say'](full?`ぴったり ${full}まい！`:n?'いいね！':'すきな ピースを えらぼう',words()||'おさらを タッチすると、のるよ。');return}
  const now=on.map((_,i)=>filled(i)),ok=st.total?now.reduce((a,b)=>a+b)==units(st.total):now.every((v,i)=>v==units(st.need[i]));
  if(!ok){const over=st.total?now.reduce((a,b)=>a+b)>units(st.total):now.some((v,i)=>v>units(st.need[i]));
   App.say(over?'ちょっと おおいよ':'まだ たりないよ',over?'ピースを タッチすると、もどせるよ。':st.blind?`ピースは ${n}こ。ちょうど ${st.n}こ つかうよ。`:words());return}

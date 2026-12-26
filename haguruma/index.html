@@ -13,7 +13,7 @@
 <div class="play"><div class="panel"><svg id="board" role="group" aria-label="そうち"></svg></div><div class="panel" id="tray"></div></div>
 <div class="tools"><button class="main" id="run">まわす</button><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['つないで まわす','はやさを かえる','てこで もちあげる','てこ めいじん','はぐるまの れつ','おもい ものに ちょうせん','2つの かざぐるま','おもりの たすけ','はぐるま はかせ','ものづくり マスター'];
@@ -49,17 +49,17 @@ function layGear(k,z){const[x,y]=k.split(',').map(Number),n=[x,y,z];
  if(gears().some(g=>MEKA.hit(g,n))){App.say('ぶつかって おけないよ','べつの 大きさか、べつの ばしょを ためそう。');return}
  change(()=>put[k]=z)}
 function runGears(){if(on){stop();App.say('とめたよ');return}
- const G=gears(),r=MEKA.spin(G);if(r.jam){const a=$('all');a.classList.remove('shake');void a.getBoundingClientRect();a.classList.add('shake');App.say('うごかない！','わに なって、おたがいに じゃまを しているよ。1つ はずしてみよう。');return}
- on=true;$('run').textContent='とめる';App.say('ぐるぐる…','どちらむきに、どのくらいの はやさで まわるかな？');
+ const G=gears(),r=MEKA.spin(G);if(r.jam){const a=$('all');a.classList.remove('shake');void a.getBoundingClientRect();a.classList.add('shake');App.miss('うごかない！','わに なって、おたがいに じゃまを しているよ。1つ はずしてみよう。');return}
+ on=true;$('run').textContent='とめる';Oto.start();App.say('ぐるぐる…','どちらむきに、どのくらいの はやさで まわるかな？');
  const now0=performance.now(),me=m;let told=false;const step=now=>{const t=(now-now0)/1000;turn(t*(CALM?.4:1.3));
   if(!told&&t>1.8){told=true;judge(G,r)}if(on&&m==me)timer=requestAnimationFrame(step)};timer=requestAnimationFrame(step)}
-function judge(G,r){if(m==App.FREE){const n=r.order.length;App.say(`${n}この はぐるまが まわっているよ`,'となりどうしの むきと、大きさと はやさを くらべてみよう。');return}
+function judge(G,r){if(m==App.FREE){const n=r.order.length;App.yay(`${n}この はぐるまが まわっているよ`,'となりどうしの むきと、大きさと はやさを くらべてみよう。');return}
  const res=st.goal.map(q=>{const i=G.findIndex(g=>g[0]==q.x&&g[1]==q.y);return{q,s:i<0?0:r.speed[i]}});
  if(res.every(({q,s})=>MEKA.goalOk(q,s))){App.clear();return}
  const{q,s}=res.find(({q,s})=>!MEKA.goalOk(q,s)),a=Math.abs(s);
- if(!s)App.say('かざぐるまが まわらないね','ハンドルから かざぐるままで、つながって いるかな？');
- else if(q.dir&&Math.sign(s)!=q.dir)App.say('まわる むきが ちがうよ','はぐるまを 1つ とおるたびに、むきが かわるよ。');
- else App.say(a>q.n?'もっと ゆっくりに しよう':'もっと はやく しよう',a>q.n?'かざぐるまを 大きい はぐるまに つけると、ゆっくりに なるよ。':'かざぐるまを 小さい はぐるまに つけると、はやく なるよ。')}
+ if(!s)App.miss('かざぐるまが まわらないね','ハンドルから かざぐるままで、つながって いるかな？');
+ else if(q.dir&&Math.sign(s)!=q.dir)App.miss('まわる むきが ちがうよ','はぐるまを 1つ とおるたびに、むきが かわるよ。');
+ else App.miss(a>q.n?'もっと ゆっくりに しよう':'もっと はやく しよう',a>q.n?'かざぐるまを 大きい はぐるまに つけると、ゆっくりに なるよ。':'かざぐるまを 小さい はぐるまに つけると、はやく なるよ。')}
 /* ---- てこ ---- */
 const X=i=>100+i*80,BY=300,ROOM=130,PART={f:'してん',e:'おす ところ',l:'にもつ',g:'おもり'};
 function drawLever(k=0){const{l,f,e,W,F}=pos,same=(l-f)*(e-f)>0,de=Math.abs(e-f),ang=Math.min(.75,Math.asin(Math.min(1,ROOM/(Math.max(de,1)*80))))*k,sg=same?(e>f?-1:1):(e>f?1:-1),deg=ang*sg*180/PI;
@@ -77,11 +77,11 @@ function drawLever(k=0){const{l,f,e,W,F}=pos,same=(l-f)*(e-f)>0,de=Math.abs(e-f)
  if(!k)for(let i=0;i<=10;i++)if(free(i)||pos[act]==i)h+=`<g class="spot" data-i="${i}"><rect x="${X(i)-39}" y="${BY-60}" width="78" height="250" fill="#fff" fill-opacity=".01"/><circle cx="${X(i)}" cy="${BY}" r="19" fill="${pos[act]==i?'#ffd23f':'#fff'}" stroke="#22304a" stroke-width="4"/><text x="${X(i)}" y="${BY+8}" text-anchor="middle" font-size="22" font-weight="800" fill="#22304a">${Math.abs(i-(act=='f'?l:f))}</text></g>`;
  $('board').innerHTML=h}
 function runLever(){if(on)return;const r=MEKA.lever(pos),good=r.lift&&r.up>=st.up,t0=performance.now(),me=m;on=true;$('run').disabled=true;
- App.say('うーんしょ…');const step=now=>{if(!on||m!=me)return;const t=Math.min(1,(now-t0)/1100);drawLever(r.lift?Math.max(.001,1-(1-t)**3):.001+.05*Math.abs(Math.sin(t*PI*4)));
+ App.say('うーんしょ…');Oto.start();const step=now=>{if(!on||m!=me)return;const t=Math.min(1,(now-t0)/1100);drawLever(r.lift?Math.max(.001,1-(1-t)**3):.001+.05*Math.abs(Math.sin(t*PI*4)));
   if(t<1){timer=requestAnimationFrame(step);return}
   $('run').disabled=false;const math=`力 ${pos.F}×${r.de}${pos.C?`＋おもり ${pos.C}×${r.dg}`:''}＝${pos.F*r.de+(pos.C||0)*r.dg}、にもつ ${pos.W}×${r.dl}＝${pos.W*r.dl}`;
   if(good){App.clear();$('say').children[1].textContent+=`（${math}）`;on=false;return}
-  on=false;App.say(r.lift?'もちあがった！ でも、せんまで とどかないね':'おもくて あがらない！',math+(r.lift?'。もっと たかく あげるには？':'。力の ほうを 大きく しよう。'));if(!r.lift)drawLever()};timer=requestAnimationFrame(step)}
+  on=false;App.miss(r.lift?'もちあがった！ でも、せんまで とどかないね':'おもくて あがらない！',math+(r.lift?'。もっと たかく あげるには？':'。力の ほうを 大きく しよう。'));if(!r.lift)drawLever()};timer=requestAnimationFrame(step)}
 /* ---- きょうつう ---- */
 function stop(){cancelAnimationFrame(timer);on=false;$('run').disabled=false;$('run').textContent=isLever()?'ためしてみる':'まわす'}
 function draw(){if(isLever())drawLever();else{drawGears();turn(0)}

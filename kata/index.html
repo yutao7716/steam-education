@@ -55,6 +55,7 @@ dialog::backdrop{background:rgba(30,12,50,.7)}
 <div class="tools"><button id="left" tabindex="-1" style="pointer-events:none"></button><button id="turn">まわす</button><button id="flip">うらがえす</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
 <dialog id="mapd"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="30">じゆうに つくる</button></div></dialog>
+<script src="../kyotsu/oto.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),KEY='kata-puzzle-v1',FREE=30;
@@ -74,6 +75,7 @@ function head(){const m=P.m,k=m/3|0,btn=i=>`<button data-m="${i}" class="${P.don
  $('ranks').innerHTML=RANKS.map((r,i)=>`<section class="rank"><b>ランク${i+1}　${r}${[0,1,2].every(j=>P.done.includes(i*3+j))?'　★':''}</b><div>${[0,1,2].map(j=>btn(i*3+j)).join('')}</div></section>`).join('')}
 function clear(){const first=!P.done.includes(P.m);if(first)P.done.push(P.m);save();head();
  const k=P.m/3|0,all=[0,1,2].every(j=>P.done.includes(k*3+j));
+ first&&all?Oto.rank():Oto.goal();
  speak('on',first&&all?`ランク${k+1} クリア！ バッジを ゲット！`:`ステージ${P.m+1} クリア！`,ST[P.m].l,true)}
 $('open').onclick=()=>{$('mapd').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('mapd').close();
 document.addEventListener('click',e=>{const m=e.target.closest('button[data-m]');if(m){$('mapd').close();go(+m.dataset.m);return}
@@ -148,7 +150,7 @@ function go(m){P.m=m;pieces=build(m);const w=P.work[m];if(w&&w.length==pieces.le
  $('flip').hidden=m<9;
  P.done.includes(m)?speak('on',`ステージ${m+1} クリアずみ`,ST[m].l,true):speak('','かたちを えらんで、わくに おこう','おいた かたちは、タッチすると もどるよ。ゆびで ひっぱっても おける。')}
 function place(at){hist.push(snap());pieces[sel].at=at;ghost=null;sel=first();keep();
- const full=taken(-1).size==cellsOfBoard.size;draw();if(full&&P.m<FREE)clear();else if(full)speak('on','ぜんぶ うまった！',`${W}×${H}＝${W*H}マスの もようが できたね。`)}
+ const full=taken(-1).size==cellsOfBoard.size;draw();if(full&&P.m<FREE)clear();else if(full){Oto.yay();speak('on','ぜんぶ うまった！',`${W}×${H}＝${W*H}マスの もようが できたね。`)}}
 const point=e=>{const s=$('board'),p=new DOMPoint(e.clientX,e.clientY).matrixTransform(s.getScreenCTM().inverse());return[p.x/100,p.y/100]};
 const onBoard=e=>{const r=$('board').getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom};
 $('board').addEventListener('click',e=>{const g=e.target.closest('g[data-i]');if(g){hist.push(snap());sel=+g.dataset.i;pieces[sel].at=null;keep();draw();return}

@@ -16,7 +16,7 @@
 </div>
 <div class="tools"><button class="main" id="run"></button><button id="hint">ヒント</button><button id="frame" aria-pressed="false">わくを 見る</button><button id="undo">もどす</button><button id="clear">はじめから</button><button id="album">アルバム</button></div>
 </main>
-<script src="../kyotsu/shell.js"></script><script src="../kyotsu/art.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="../kyotsu/art.js"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['いろの くりかえし','まとまりを さがす','さんかくの もよう','まるい もよう','だんちがい','かがみで ひらく','くるくる まわす','どの ならべかた？','にほんの もよう','もよう マスター'];
@@ -82,10 +82,10 @@ document.querySelector('.play').addEventListener('click',e=>{const b=e.target.cl
  if(d.s){sh=d.s;draw()}else if(d.c){ink=d.c;if(sh=='x')sh='';draw()}
  else if(d.r&&d.r!=s.rule){push();s.rule=d.r;done()}else if(d.g&&d.g!=s.g){push();s.g=+d.g;done()}
  else if(d.n&&d.n!=s.N){push();const N=+d.n;s.cells=Array.from({length:N*N},(_,i)=>i%N<s.N&&(i/N|0)<s.N?s.cells[(i/N|0)*s.N+i%N]:'');s.N=N;done()}});
-$('run').onclick=()=>{if(!goal){const q=checks(st.need,TESTS,s).find(q=>!q.ok);if(q)App.say('もう すこし！',`のこりの じょうけん：${q.t}`);else App.clear();return}
+$('run').onclick=()=>{if(!goal){const q=checks(st.need,TESTS,s).find(q=>!q.ok);if(q)App.miss('もう すこし！',`のこりの じょうけん：${q.t}`);else App.clear();return}
  if(MOYO.same(s,goal)){App.clear();return}
- if(s.rule!=goal.rule){flash({bad:1});App.say('ならべかたは あって いるかな？','となりの はんこの むきを よく 見てみよう。');return}
- const n=s.cells.filter((c,i)=>c!=goal.cells[i]).length;flash({bad:1});App.say(n<3?'おしい！ もう すこし':'まだ ちがう ところが あるよ','ピンクの しかくが、おてほんと ちがう ところ。')};
+ if(s.rule!=goal.rule){flash({bad:1});App.miss('ならべかたは あって いるかな？','となりの はんこの むきを よく 見てみよう。');return}
+ const n=s.cells.filter((c,i)=>c!=goal.cells[i]).length;flash({bad:1});App.miss(n<3?'おしい！ もう すこし':'まだ ちがう ところが あるよ','ピンクの しかくが、おてほんと ちがう ところ。')};
 $('hint').onclick=()=>{if(MOYO.same(s,goal)){App.say('もう できているよ');return}frame=true;draw();
  if(s.rule!=goal.rule){App.say('ヒント',`ならべかたは「${RULE[goal.rule]}」だよ。`);return}
  const i=s.cells.findIndex((c,i)=>c!=goal.cells[i]),g=goal.cells[i];flash({i});App.say('ヒント',g?`ピンクの マスは「${INAME[g[1]]}の ${SHAPE[g[0]]}」。わくの 中が 1つぶん。`:'ピンクの マスは なにも なし。けしゴムで けそう。')};

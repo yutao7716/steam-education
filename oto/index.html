@@ -51,6 +51,7 @@ dialog::backdrop{background:rgba(30,12,50,.7)}
 <div class="tools"><button id="run" class="main">ならす</button><button id="model">おてほん</button><button id="tone">ねいろ：オルゴール</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
 <dialog id="mapd"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="30">じゆうに つくる</button></div></dialog>
+<script src="../kyotsu/oto.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),KEY='oto-atorie-v1',FREE=30;
@@ -70,6 +71,7 @@ function head(){const m=P.m,k=m/3|0,btn=i=>`<button data-m="${i}" class="${P.don
  $('ranks').innerHTML=RANKS.map((r,i)=>`<section class="rank"><b>ランク${i+1}　${r}${[0,1,2].every(j=>P.done.includes(i*3+j))?'　★':''}</b><div>${[0,1,2].map(j=>btn(i*3+j)).join('')}</div></section>`).join('')}
 function clear(){const first=!P.done.includes(P.m);if(first)P.done.push(P.m);save();head();
  const k=P.m/3|0,all=[0,1,2].every(j=>P.done.includes(k*3+j));
+ setTimeout(first&&all?Oto.rank:Oto.goal,380);
  speak('on',first&&all?`ランク${k+1} クリア！ バッジを ゲット！`:`ステージ${P.m+1} クリア！`,ST[P.m].l,true)}
 $('open').onclick=()=>{$('mapd').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('mapd').close();
 document.addEventListener('click',e=>{const m=e.target.closest('button[data-m]');if(m){$('mapd').close();go(+m.dataset.m);return}

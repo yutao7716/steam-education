@@ -18,7 +18,7 @@
 <div class="play"><div class="panel"><svg id="board" viewBox="0 0 1000 560" role="group" aria-label="れっしゃ"></svg></div></div>
 <div class="tools"><button class="main" id="run"></button><button id="cmp">くらべる</button><button id="swp">いれかえる</button><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['となりと いれかえ','すきな 2つ','ひきこみせん','ひっくりかえし','くらべて さがす',
@@ -70,10 +70,10 @@ const store=()=>{const{show,...w}=s;App.keep(w)};
 function change(f){halt();hist.push(JSON.stringify(s));f();sel=[];store();draw()}
 function moved(i,k){const type=T();
  if(type=='flip'&&k<2){App.say('それは もう 左はしだよ','2りょうめより 右を タッチしよう。');return}
- change(()=>{s.q=type=='flip'?N.flip(s.q,k):N.swap(s.q,i,k);s.used++});
- if(N.sorted(s.q))App.clear();else if(s.used>=st.max)App.say('もう いれかえられないよ','「もどす」で まえに もどって、ちがう やりかたを さがそう。');else App.say(`あと ${st.max-s.used}かい`,'つぎは どこを うごかす？')}
-function yard(t,k){const w=N.yardMove(s,[t,k],st.cap);if(!w)return;change(()=>s=w);
- if(!N.yardOk(s)){App.say(`${s.out.length}ばんめは ${s.out.length}ごうの ばんだよ`,'「もどす」を おして、ほかの うごかしかたを さがそう。');return}
+ change(()=>{s.q=type=='flip'?N.flip(s.q,k):N.swap(s.q,i,k);s.used++});Oto.swap();
+ if(N.sorted(s.q))App.clear();else if(s.used>=st.max)App.miss('もう いれかえられないよ','「もどす」で まえに もどって、ちがう やりかたを さがそう。');else App.say(`あと ${st.max-s.used}かい`,'つぎは どこを うごかす？')}
+function yard(t,k){const w=N.yardMove(s,[t,k],st.cap);if(!w)return;change(()=>s=w);Oto.kon();
+ if(!N.yardOk(s)){App.miss(`${s.out.length}ばんめは ${s.out.length}ごうの ばんだよ`,'「もどす」を おして、ほかの うごかしかたを さがそう。');return}
  if(s.out.length==st.q.length)App.clear();else App.say('いいね',`つぎに 出すのは ${s.out.length+1}ごう。`)}
 function slot(k){if(s.at.includes(k)){change(()=>{s.at=s.at.filter(a=>a!=k);delete s.show});App.say('きかいを はずしたよ');return}
  const[c,g]=k.split(',').map(Number);if(s.at.length>=st.max){App.say(`きかいは ${st.max}こまでだよ`,'おいた きかいを タッチすると はずれるよ。');return}
@@ -84,23 +84,23 @@ $('board').addEventListener('click',e=>{const d=e.target.closest('[data-do]')?.d
  else{sel=sel.includes(k)?sel.filter(i=>i!=k):[...sel,k].slice(-2);if(T()=='any'&&sel.length==2)moved(...sel);else draw()}});
 $('board').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){const b=e.target.closest('[data-do]');if(b){e.preventDefault();b.dispatchEvent(new MouseEvent('click',{bubbles:true}))}}});
 $('cmp').onclick=()=>{let[a,b]=sel.map(i=>s.q[i]);if(s.log.some(l=>l.includes(a)&&l.includes(b))){App.say('それは もう くらべたよ','したの きろくを 見てみよう。');return}
- if(s.w[a]<s.w[b])[a,b]=[b,a];change(()=>s.log.push([a,b]));App.say(`${ABC[a]} の ほうが おもい！`,`あと ${st.max-s.log.length}かい くらべられるよ。`)};
+ if(s.w[a]<s.w[b])[a,b]=[b,a];change(()=>s.log.push([a,b]));Oto.swap();App.say(`${ABC[a]} の ほうが おもい！`,`あと ${st.max-s.log.length}かい くらべられるよ。`)};
 $('swp').onclick=()=>{const[a,b]=sel;change(()=>s.q=N.swap(s.q,a,b))};
 /* くらべた きろくから、ならびが たしかに そうだと わかるか（たまたまの せいかいは クリアに しない） */
 function judge(){const{q,w,log}=s,n=q.length,k={top:1,top2:2,all:n-1}[st.goal],need=[];for(let i=0;i<k;i++)for(let j=i+1;j<n;j++)need.push([q[i],q[j]]);
- const bad=need.find(([a,b])=>w[a]<w[b]&&N.knows(log,b,a));if(bad){App.say('あれ？ きろくと ちがうよ',`${ABC[bad[1]]} は ${ABC[bad[0]]} より おもいみたい。きろくを 見なおそう。`);return}
- const yet=need.find(([a,b])=>!N.knows(log,a,b));if(yet){App.say('まだ たしかじゃないよ',`${ABC[yet[0]]} と ${ABC[yet[1]]} の どちらが おもいか、きろくからは わからないよ。`+(log.length>=st.max?'「はじめから」で もういちど。':''));return}
+ const bad=need.find(([a,b])=>w[a]<w[b]&&N.knows(log,b,a));if(bad){App.miss('あれ？ きろくと ちがうよ',`${ABC[bad[1]]} は ${ABC[bad[0]]} より おもいみたい。きろくを 見なおそう。`);return}
+ const yet=need.find(([a,b])=>!N.knows(log,a,b));if(yet){App.miss('まだ たしかじゃないよ',`${ABC[yet[0]]} と ${ABC[yet[1]]} の どちらが おもいか、きろくからは わからないよ。`+(log.length>=st.max?'「はじめから」で もういちど。':''));return}
  App.clear()}
 function test(){const A=N.netTests(st),at=new Set(s.at),ng=A.find(q=>!N.sorted(N.netRun(q,at,st.cols).at(-1)));
  const list=free()?[shuffle(st.n)]:ng?[ng]:A.length<=3?A:[A.at(-1),A[A.length>>1]],{X,Y}=net();
  const go=i=>{const q=list[i],r=N.netRun(q,at,st.cols);s.show=q;let c=-1;App.say(ng&&!free()?'この ならびは どうかな？':'れっしゃが とおるよ','小さい ばんごうが 上へ いくよ。');
   const step=()=>{const p=r[Math.max(0,Math.min(c,st.cols))],x=c<0?46:c>=st.cols?954:X(c);p.forEach((v,j)=>put(v,c<0?46:c>=st.cols?954:x+0,Y(j),train(v,66,50)));
    /* だんに ついてから いれかえる */
-   if(c>=0&&c<st.cols)timer=setTimeout(()=>{r[c+1].forEach((v,j)=>put(v,x,Y(j),train(v,66,50)));c++;timer=setTimeout(step,CALM?60:360)},CALM?60:340);
+   if(c>=0&&c<st.cols)timer=setTimeout(()=>{if(r[c+1].some((v,j)=>v!=r[c][j]))Oto.swap();r[c+1].forEach((v,j)=>put(v,x,Y(j),train(v,66,50)));c++;timer=setTimeout(step,CALM?60:360)},CALM?60:340);
    else if(c<0){c=0;timer=setTimeout(step,CALM?60:360)}
    else timer=setTimeout(()=>{if(i+1<list.length){go(i+1);return}timer=0;buttons();
-    if(free()){App.say(N.sorted(p)?'ならんだ！':'まだ バラバラだね',ng?'まだ ならべられない ならびが あるよ。「ためす」たびに ちがう れっしゃが 来るよ。':'すごい！ 120とおり ぜんぶ ならべられる きかいだよ。');return}
-    ng?App.say('この ならびは うまく いかないよ','どの せんが ぎゃくかな？ きかいを うごかして みよう。'):App.clear()},700)};
+    if(free()){App[N.sorted(p)?'yay':'miss'](N.sorted(p)?'ならんだ！':'まだ バラバラだね',ng?'まだ ならべられない ならびが あるよ。「ためす」たびに ちがう れっしゃが 来るよ。':'すごい！ 120とおり ぜんぶ ならべられる きかいだよ。');return}
+    ng?App.miss('この ならびは うまく いかないよ','どの せんが ぎゃくかな？ きかいを うごかして みよう。'):App.clear()},700)};
   step()};
  timer=setTimeout(()=>go(0),0);buttons()}
 $('run').onclick=()=>{if(T()=='hide')return judge();if(timer){halt();draw();App.say('とめたよ')}else test()};

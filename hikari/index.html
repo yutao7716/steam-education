@@ -13,7 +13,7 @@
 <div class="play"><div class="panel"><svg id="board" role="group" aria-label="ひかりの めいろ"></svg></div><div class="panel" id="tray"></div></div>
 <div class="tools"><button class="main" id="run">ひかりを つける</button><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['かがみを まわす','かがみを おく','ひかりを わける','いろの ひかり',
@@ -48,17 +48,17 @@ function lay(k,t){if(items().has(k)||st.goal.concat(st.src).some(g=>g[0]+','+g[1
 const NEXT={'/':'\\','h':'H'};
 function touch(k){const c=put[k];if(c)change(()=>{if(st.spin)put[k]=c=='/'?'\\':'/';else if(NEXT[c])put[k]=NEXT[c];else delete put[k]});else if(st.tray)lay(k,sel)}
 function run(){if(lit){off();App.say('ひかりを けしたよ','かがみを うごかして みよう。');return}
- const r=LIGHT.trace(st,items());lit=true;$('run').textContent='ひかりを けす';App.say('ひかりが すすむよ…');
+ const r=LIGHT.trace(st,items());lit=true;$('run').textContent='ひかりを けす';App.say('ひかりが すすむよ…');Oto.beam();
  const end=Math.max(...r.seg.map(s=>s[4]))+1,t0=performance.now(),g=$('beam');
  g.innerHTML=r.seg.map(([x,y,d,c])=>`<g stroke="${RGB[c]}" stroke-linecap="round" style="mix-blend-mode:screen"><line x1="${x*100+50}" y1="${y*100+50}" stroke-width="26" opacity=".28"/><line x1="${x*100+50}" y1="${y*100+50}" stroke-width="9"/></g>`).join('');
  const step=now=>{const t=CALM?end:(now-t0)/90;
   r.seg.forEach(([x,y,d,,n,stop],i)=>{const f=Math.max(0,Math.min(1,t-n))*(stop?.5:1),e=g.children[i];e.style.display=f?'':'none';for(const l of e.children){l.setAttribute('x2',x*100+50+LIGHT.DX[d]*f*100);l.setAttribute('y2',y*100+50+LIGHT.DY[d]*f*100)}});
   if(t<end){timer=requestAnimationFrame(step);return}
   timer=0;st.goal.forEach(([,,c],i)=>{const ok=r.got[i]==c,e=$('g'+i);if(r.got[i])e.children[0].setAttribute('fill',RGB[r.got[i]]);if(ok){e.children[1].setAttribute('opacity',1);e.children[1].setAttribute('stroke','#22304a');e.children[1].setAttribute('stroke-width',4)}});
-  if(m==App.FREE){App.say('ひかりの みちが できた！','いろガラスを とおった ひかりを、まぜてみるのも おもしろいよ。');return}
+  if(m==App.FREE){App.yay('ひかりの みちが できた！','いろガラスを とおった ひかりを、まぜてみるのも おもしろいよ。');return}
   if(r.ok){App.clear();return}
   const n=r.got.filter((q,i)=>q==st.goal[i][2]).length,bad=r.got.findIndex((q,i)=>q&&q!=st.goal[i][2]);
-  bad>=0?App.say(`ゴールに とどいたけど、いろが ちがうよ`,`とどいたのは ${NAME[r.got[bad]]}。ほしいのは ${NAME[st.goal[bad][2]]}。`):App.say(n?`${n}つ ひかった！ あと ${st.goal.length-n}つ`:'まだ とどかないね','ひかりが どこで まがったか、よく 見てみよう。')};
+  bad>=0?App.miss(`ゴールに とどいたけど、いろが ちがうよ`,`とどいたのは ${NAME[r.got[bad]]}。ほしいのは ${NAME[st.goal[bad][2]]}。`):App.miss(n?`${n}つ ひかった！ あと ${st.goal.length-n}つ`:'まだ とどかないね','ひかりが どこで まがったか、よく 見てみよう。')};
  timer=requestAnimationFrame(step)}
 function hint(){const k=Object.keys(st.sol).find(k=>put[k]!=st.sol[k]);if(!k){App.say('もう できているよ','「ひかりを つける」を おしてみよう。');return}
  off();draw();const[x,y]=k.split(',');$('board').insertAdjacentHTML('beforeend',`<g class="hint" transform="translate(${x*100+50} ${y*100+50})"><rect x="-46" y="-46" width="92" height="92" rx="12" fill="none" stroke="#ffd23f" stroke-width="8"/>${put[k]&&!st.spin?'':art(st.sol[k])}</g>`);

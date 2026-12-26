@@ -25,7 +25,7 @@
 <div class="play"><div class="panel"><svg id="board" viewBox="0 0 1000 600" role="img" aria-label="コース"></svg><div id="clock"></div></div><div class="panel" id="set" role="group" aria-label="くるまの せってい"></div></div>
 <div class="tools"><button class="main" id="run">しゅっぱつ</button><button id="hint">ヒント</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['くさの センサー','まがる つよさ','はやさ','きょり センサー','しんごう',
@@ -72,10 +72,10 @@ function rest(){cancelAnimationFrame(raf);raf=0;car=CAR.start(st,c);trail=[];$('
 const END={off:['くさに はみだしちゃった！','はみだした ところで、くるまが どう うごいたか 見てみよう。'],red:['あかしんごうだよ！','ていしせんの まえで とまれる せっていに しよう。'],cat:['あぶない！ ねこが いるよ','もっと はやく 見つけて とまれるかな？'],bump:['まえの くるまに ちかすぎた！','ブレーキの きょりか、はやさを かえてみよう。'],
  wall:['とまりきれなかった！','もっと とおくから ブレーキを かけるか、ゆっくり はしろう。'],far:['てまえで とまっちゃった','みどりの わくまで あと すこし。ブレーキの きょりを みじかくしてみよう。'],close:['すこし いきすぎた！','みどりの わくより まえに 出たよ。'],time:['じかん ぎれ','もっと はやく つく せっていを さがそう。とまったままなら、「すすむ」きまりが いるよ。'],
  luck:['たまたま とおれただけ かも','あかしんごうや ねこで「すすむ」のは きけん。あんぜんな きまりに しよう。']};
-function run(){rest();draw();$('run').textContent='とめる';App.say('じどう うんてん ちゅう','センサーが はんのうすると、あかく ひかるよ。');let last=performance.now(),rem=0,n=0;
+function run(){rest();draw();$('run').textContent='とめる';Oto.engine();App.say('じどう うんてん ちゅう','センサーが はんのうすると、あかく ひかるよ。');let last=performance.now(),rem=0,n=0;
  const step=now=>{rem+=Math.min(.1,(now-last)/1000);last=now;while(rem>=CAR.DT&&!car.end){rem-=CAR.DT;CAR.step(st,c,o,car);if(n++%5==0)trail.push(car.x.toFixed(1)+' '+car.y.toFixed(1))}
   show();if(!car.end){raf=requestAnimationFrame(step);return}
-  raf=0;$('run').textContent='もういちど';if(car.end=='win')free()?App.say('ゴール！','もっと むずかしい みちも かいてみよう。'):App.clear();else App.say(...END[car.end])};raf=requestAnimationFrame(step)}
+  raf=0;$('run').textContent='もういちど';if(car.end=='win')free()?App.yay('ゴール！','もっと むずかしい みちも かいてみよう。'):App.clear();else{if(['off','cat','bump','wall'].includes(car.end))Oto.bump();App.miss(...END[car.end])}};raf=requestAnimationFrame(step)}
 const course=()=>{c=CAR.course(st)};
 const App=Shell({key:'jidou-unten-v1',title:'じどう うんてん カー',ranks:RANKS,stages:STAGES,go(i,w){cancelAnimationFrame(raf);raf=0;m=i;st=STAGES[i];if(w?.road)st={...st,road:w.road};o={...CAR.base,...st.o,...w?.o};course();rest();panel();draw();
  App.say('せっていを えらんで「しゅっぱつ」','どう はしるか、さきに よそうしてみよう。')}});

@@ -108,6 +108,7 @@ h1{font-size:clamp(22px,3vw,30px)}
 #tray svg,#tray.many svg{width:min(48px,100%)}
 }
 </style>
+<script src="../kyotsu/oto.js"></script>
 <script>
 {
 const W=7,H=5,DX=[1,0,-1,0],DY=[0,1,0,-1],$=i=>document.getElementById(i),KEY='kairo-block-v2',OLD='kairo-block-v1';
@@ -256,12 +257,15 @@ function speak(cls,t,d,next=false){$('next').hidden=!next;$('say').className=cls
 
 function truth(){const id=S.cells.flatMap((c,i)=>c?.k=='sw'?[i]:[]);if(id.length>3)return[];
  return Array.from({length:1<<id.length},(_,b)=>solve(S.cells.map((c,i)=>c?.k=='sw'?{...c,on:!!(b>>id.indexOf(i)&1)}:c)))}
-function judge(before,toggled,quiet=false){
+/* クリアの 音は、できあがった ときに 1かいだけ */
+let won=false;
+function judge(before,toggled,quiet=false){const was=won;won=false;
  const n=res.lit.length,cs=S.cells.filter(Boolean),cnt=k=>cs.filter(c=>c.k==k).length;
  if(res.hot.length)return speak('bad','あぶない！ ショートしているよ','でんきが まめでんきゅうを とおらずに、でんちへ もどっているよ。ほんものだと あつくなって やけどするから、ぜったいに しないでね。');
  const m=P.m,st=ST[m];let memo;const T=()=>memo??=truth();
  if(quiet&&!P.boards[m]&&!P.done.includes(m))return speak('',st.t,st.h);
- if(st.ok(res,cnt,T,toggled)&&(!memo||memo.every(r=>!r.hot.length))){const first=!P.done.includes(m);
+ if(st.ok(res,cnt,T,toggled)&&(!memo||memo.every(r=>!r.hot.length))){const first=!P.done.includes(m);won=true;
+  if(!was&&!quiet)setTimeout(first&&[0,1,2,3].every(r=>rankOf(m)*4+r==m||P.done.includes(rankOf(m)*4+r))?Oto.rank:Oto.goal,rang?650:0);
   if(first){P.done.push(m);draw();if(has(rankOf(m)))rankUp(rankOf(m))}
   return speak('on',`ステージ${m+1} クリア！`,st.l,true)}
  if(m==FREE&&!cs.length)return speak('',st.t,st.h);

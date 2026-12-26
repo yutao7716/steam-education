@@ -17,7 +17,7 @@
 </div>
 <div class="tools"><button class="main" id="run"></button><button id="hint">ヒント</button><button id="spin">まわす</button><button id="rain">ぱらぱら</button><button id="undo">もどす</button><button id="clear">はじめから</button><button id="album">アルバム</button></div>
 </main>
-<script src="../kyotsu/shell.js"></script><script src="../kyotsu/art.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="../kyotsu/art.js"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['はじめての まんげきょう','かがみの かず','かけらを くみあわせる','むきを かえる','わを まわす','うつす？ まわす？','ゆきの けっしょう','ステンドグラス','わの きんこ','まんげきょう マスター'];
@@ -107,12 +107,12 @@ $('side').addEventListener('click',e=>{const b=e.target.closest('.pal button');i
  else if(d.k&&d.k!=s.k){push();s.k=+d.k;if(goal)s.items=s.items.filter(q=>KALE.slotOK(q.r,q.j,s.k));raf?draw():done()}else if(d.f&&!!+d.f!=s.mir){push();s.mir=!!+d.f;raf?draw():done()}});
 /* おてほんを おしている あいだ、大きい ほうに おてほんを 見せる */
 $('model').addEventListener('pointerdown',e=>{$('model').setPointerCapture(e.pointerId);scene($('view'),goal,null,false)});for(const t of['pointerup','pointercancel'])$('model').addEventListener(t,paint);
-$('run').onclick=()=>{if(!goal){stop();draw();const q=checks(st.need,TESTS,s).find(q=>!q.ok);if(q)App.say('もう すこし！',`のこりの じょうけん：${q.t}`);else{App.keep(s);App.clear()}return}
+$('run').onclick=()=>{if(!goal){stop();draw();const q=checks(st.need,TESTS,s).find(q=>!q.ok);if(q)App.miss('もう すこし！',`のこりの じょうけん：${q.t}`);else{App.keep(s);App.clear()}return}
  if(KALE.same(s,goal)){App.clear();return}
- if(s.k!=goal.k)App.say('くりかえしの かずは？','おてほんで、おなじ かたちが なんかい でてくるか かぞえよう。');
- else if(s.mir!=goal.mir)App.say('かがみかな？ まわすだけかな？','となりの かけらと、かたむきを くらべよう。');
+ if(s.k!=goal.k)App.miss('くりかえしの かずは？','おてほんで、おなじ かたちが なんかい でてくるか かぞえよう。');
+ else if(s.mir!=goal.mir)App.miss('かがみかな？ まわすだけかな？','となりの かけらと、かたむきを くらべよう。');
  else{const A=KALE.full(s),B=KALE.full(goal),bad=[0,1,2,3].filter(r=>[...B].some(x=>x[0]==r&&!A.has(x))||[...A].some(x=>x[0]==r&&!B.has(x)));
-  App.say(bad.length==1?'おしい！ あと 1か所':'まだ ちがう ところが あるよ',bad.includes(0)?'まんなかを 見てみよう。':`${['','いちばん うちがわ','まんなかの わ','いちばん 外がわ'][bad[0]]}を 見てみよう。`)}};
+  App.miss(bad.length==1?'おしい！ あと 1か所':'まだ ちがう ところが あるよ',bad.includes(0)?'まんなかを 見てみよう。':`${['','いちばん うちがわ','まんなかの わ','いちばん 外がわ'][bad[0]]}を 見てみよう。`)}};
 $('hint').onclick=()=>{if(KALE.same(s,goal)){App.say('もう できているよ');return}
  if(s.k!=goal.k){App.say('ヒント',`くりかえしは「${goal.k}」だよ。`);return}if(s.mir!=goal.mir){App.say('ヒント',`「${goal.mir?'かがみ':'まわすだけ'}」を えらぼう。`);return}
  if(st.turn){const r=[1,2,3].find(r=>s.items.some((q,i)=>q.r==r&&q.j%4!=goal.items[i].j%4));flash({ring:r});App.say('ヒント','ひかっている わを まわしてみよう。');return}

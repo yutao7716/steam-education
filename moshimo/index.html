@@ -27,7 +27,7 @@
 <div class="play"><div class="panel"><svg id="board" role="group" aria-label="ちず"></svg></div><div class="panel" id="rules" role="group" aria-label="ロボットの きまり"></div></div>
 <div class="tools"><button class="main" id="run">スタート</button><button id="hint">ヒント</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['いろの きまり','2まいの ちず','3つの いろ','かべを 見つける','いろと かべ',
@@ -70,10 +70,10 @@ const END={wall:['ゴツン！ かべに ぶつかるよ','とまった とこ�
 /* list の ちずを じゅんばんに はしらせる */
 function run(list){stop();ok=list.length==maps.length?[]:ok;draw();$('run').textContent='とめる';App.say(maps.length>1?`${list[0]+1}まいめの ちずを はしっているよ`:'ロボットが はしるよ','いま つかった きまりが あかく ひかるよ。');
  const go=n=>{const i=list[n],r=MOSHI.run(maps[i],rules),pts=[];let j=0;
-  const step=()=>{const l=r.log[j++];if(l){place(i,l,j>1);hot(l.k);const[X,Y]=spot(i,l.x,l.y);pts.push(X+','+Y);$('tr'+i).setAttribute('points',pts.join(' '));timer=setTimeout(step,CALM?60:Math.max(110,280-j*4));return}
-   if(r.end!='win'){timer=0;$('run').textContent='スタート';App.say(...(r.end=='wall'&&!('w' in rules)?[END.wall[0],'その まえに ふんだ いろの きまりを 見なおそう。']:END[r.end]));return}
-   ok[i]=true;if(n+1<list.length){draw();App.say(`${i+1}まいめ ゴール！`,`つぎは ${list[n+1]+1}まいめ。おなじ きまりで いけるかな？`);timer=setTimeout(()=>go(n+1),700);return}
-   stop();if(list.length==maps.length&&!free()){draw();App.clear()}else{draw();App.say('ゴール！',free()?'かぞくにも といてもらおう。':'「スタート」で ぜんぶの ちずを ためそう。')}};step()};go(0)}
+  const step=()=>{const l=r.log[j++];if(l){place(i,l,j>1);if(j>1)Oto.step();hot(l.k);const[X,Y]=spot(i,l.x,l.y);pts.push(X+','+Y);$('tr'+i).setAttribute('points',pts.join(' '));timer=setTimeout(step,CALM?60:Math.max(110,280-j*4));return}
+   if(r.end!='win'){timer=0;$('run').textContent='スタート';if(r.end=='wall')Oto.bump();App.miss(...(r.end=='wall'&&!('w' in rules)?[END.wall[0],'その まえに ふんだ いろの きまりを 見なおそう。']:END[r.end]));return}
+   ok[i]=true;if(n+1<list.length){draw();App.yay(`${i+1}まいめ ゴール！`,`つぎは ${list[n+1]+1}まいめ。おなじ きまりで いけるかな？`);timer=setTimeout(()=>go(n+1),700);return}
+   stop();if(list.length==maps.length&&!free()){draw();App.clear()}else{draw();App.yay('ゴール！',free()?'かぞくにも といてもらおう。':'「スタート」で ぜんぶの ちずを ためそう。')}};step()};go(0)}
 const App=Shell({key:'moshimo-robo-v1',title:'もしも ロボット',ranks:RANKS,stages:STAGES,go(i,w){stop();m=i;st=STAGES[i];ok=[];rules={...Object.fromEntries(Object.keys(st.sol).map(k=>[k,'f'])),...w?.r};maps=w?.map?[w.map]:st.maps;draw();panel();
  App.say('きまりを えらんで「スタート」',maps.length>1?'ちずを タッチすると、その ちずだけ ためせるよ。':'まがる むきは、ロボットから 見た むきだよ。')}});
 $('rules').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const top=$('rules').scrollTop;stop();rules[b.dataset.k]=b.dataset.a;ok=[];keep();draw();panel();$('rules').scrollTop=top;App.say('きまりを かえたよ','どう うごくか よそうして「スタート」。')});

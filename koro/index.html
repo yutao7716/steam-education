@@ -85,8 +85,9 @@ h1{font-size:clamp(22px,3vw,30px)}
 }
 </style>
 <script src="matter.min.js"></script>
+<script src="../kyotsu/oto.js"></script>
 <script src="more.js"></script>
-<script src="sim.js"></script>
+<script src="sim.js?v=2"></script>
 <script>
 {
 const {ST,SIZE,CUP,FLOOR,FAN,ROPE,HOLE,stand,build}=Koro,$=i=>document.getElementById(i),KEY='koro-souchi-v1',FREE=ST.length-1;
@@ -150,15 +151,17 @@ function go(m){stop();hint=null;P.m=m;parts=P.boards[m]||[];sel=-1;hist=[];trail
 /* うごかす */
 function stop(){cancelAnimationFrame(raf);sim=null;over=false}
 function start(){if(sim){stop();draw();intro();return}
- sel=-1;hint=null;sim=build(ST[P.m],parts);trail=[];over=false;draw();speak('','ころころ…','たまの うごきを よく みてね。');
+ sel=-1;hint=null;sim=build(ST[P.m],parts);trail=[];over=false;draw();Oto.start();speak('','ころころ…','たまの うごきを よく みてね。');
  let last=performance.now(),acc=0;const s=sim,put=(id,b)=>$(id)?.setAttribute('transform',tf(b.position.x,b.position.y,b.angle*180/Math.PI));
+ /* ドミノが たおれるたびに、1つずつ 高い 音に する */
+ const down=new Set();
  const fr=t=>{if(sim!=s)return;acc+=Math.min(60,t-last);last=t;let r='';while(acc>=1000/60&&!over){acc-=1000/60;r=s.step();if(s.n%4==0&&trail.length<330){const b=ST[P.m].star&&s.ball2||s.ball;trail.push([b.position.x|0,b.position.y|0])};if(r)over=true}
-  put('ball',s.ball);if(s.ball2)put('ball2',s.ball2);s.bodies.forEach((b,i)=>put('b'+i,b));s.got.forEach((g,i)=>{if(g)$('star'+i)?.classList.add('got')});
+  put('ball',s.ball);if(s.ball2)put('ball2',s.ball2);s.bodies.forEach((b,i)=>{put('b'+i,b);if(parts[i]?.k=='domino'&&!down.has(i)&&Math.abs(b.angle)>.3){Oto.tick(down.size);down.add(i)}});for(const[k,v]of s.ev.splice(0))Oto[k](v);s.got.forEach((g,i)=>{if(g)$('star'+i)?.classList.add('got')});
   if(over)return end(r,s);raf=requestAnimationFrame(fr)};raf=requestAnimationFrame(fr)}
 function end(r,s){const m=P.m,st=ST[m];
- if(r=='win'){const first=m<FREE&&!P.done.includes(m);if(first)P.done.push(m);save();ui();$('run').textContent='もういちど';
+ if(r=='win'){const first=m<FREE&&!P.done.includes(m);if(first)P.done.push(m);st.bell?Oto.bell():Oto.cup();setTimeout(first&&has(rankOf(m))?Oto.rank:Oto.goal,st.bell?350:160);save();ui();$('run').textContent='もういちど';
   speak('on',m<FREE?`ステージ${m+1} クリア！`:'せいこう！',st.l,m<FREE);if(first&&has(rankOf(m)))rankUp(rankOf(m));return}
- stop();draw();const g=s.ball2||s.ball,x=g.position.x;let t='あかい てんてんは、たまが とおった みちだよ。';const rest=s.got.filter(g=>!g).length;
+ Oto.miss();stop();draw();const g=s.ball2||s.ball,x=g.position.x;let t='あかい てんてんは、たまが とおった みちだよ。';const rest=s.got.filter(g=>!g).length;
  if(st.ball2&&Math.abs(x-st.ball2[0])<20)t=s.bodies.some(b=>Math.abs(b.angle)>.6&&!b.isStatic)?'きいろい たまに とどいていないよ。さいごの ドミノを、たまの すぐ そばに おいてみよう。':'まだ ドミノが たおれていないよ。さいしょの ドミノを、あなの てまえに おいてみよう。';
  else if(rest&&st.cup&&Math.abs(x-st.cup[0])<CUP.w/2&&Math.abs(g.position.y-st.cup[1])<CUP.h)t=`カップに はいった！ でも、ほしが あと ${rest}つ のこっているよ。`;
  else if(st.bell)t='ドミノの あいだが ひろすぎないかな？ あなの てまえにも 1こ おいてみよう。';
