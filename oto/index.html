@@ -50,13 +50,15 @@ dialog::backdrop{background:rgba(30,12,50,.7)}
 <div id="say" role="status"><b></b><span></span><button id="next" hidden>つぎへ</button></div>
 <div class="tools"><button id="run" class="main">ならす</button><button id="model">おてほん</button><button id="tone">ねいろ：オルゴール</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
-<dialog id="mapd"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="12">じゆうに つくる</button></div></dialog>
+<dialog id="mapd"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="30">じゆうに つくる</button></div></dialog>
 <script>
 {
-const $=i=>document.getElementById(i),KEY='oto-atorie-v1',FREE=12;
+const $=i=>document.getElementById(i),KEY='oto-atorie-v1',FREE=30;
 const fresh=()=>({m:0,done:[],work:{}});
-let A={v:1,p:0,players:[fresh(),fresh()]};
-try{const g=JSON.parse(localStorage.getItem(KEY));if(g?.players?.length==2)A=g}catch{}
+let A={v:1,n:FREE,p:0,players:[fresh(),fresh()]};
+try{const g=JSON.parse(localStorage.getItem(KEY));if(g?.players?.length==2)A={n:12,...g}}catch{}
+/* ステージが ふえて「じゆうに つくる」の ばんごうが かわったら、作品も うつす */
+{const was=A.n??12;if(was!=FREE)for(const q of A.players){if(q.work[was]){q.work[FREE]=q.work[was];delete q.work[was]}if(q.m==was)q.m=FREE}A.n=FREE}
 let P=A.players[A.p];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
 const free=i=>i==FREE||i==0||P.done.includes(i)||P.done.includes(i-1);
@@ -69,11 +71,12 @@ function head(){const m=P.m,k=m/3|0,btn=i=>`<button data-m="${i}" class="${P.don
 function clear(){const first=!P.done.includes(P.m);if(first)P.done.push(P.m);save();head();
  const k=P.m/3|0,all=[0,1,2].every(j=>P.done.includes(k*3+j));
  speak('on',first&&all?`ランク${k+1} クリア！ バッジを ゲット！`:`ステージ${P.m+1} クリア！`,ST[P.m].l,true)}
-$('open').onclick=()=>$('mapd').showModal();$('shut').onclick=()=>$('mapd').close();
+$('open').onclick=()=>{$('mapd').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('mapd').close();
 document.addEventListener('click',e=>{const m=e.target.closest('button[data-m]');if(m){$('mapd').close();go(+m.dataset.m);return}
  const p=e.target.closest('button[data-p]');if(p){A.p=+p.dataset.p;P=A.players[A.p];go(P.m)}});
 $('next').onclick=()=>go(P.m+1<FREE?P.m+1:FREE);
-const RANKS=['おとの かいだん','くりかえし','かがみ','きまりを みつける'];
+const RANKS=['おとの かいだん','くりかえし','かがみ','きまりを みつける',
+ '耳で さがす','ふしを ずらす','ひっくりかえす','わおん','リズムの さんすう','音楽 マスター'];
 /* n:おてほん(1れつ=1つぶ、すうじは たかさ) g:はじめから おいてある ぶん ghost:うすく 見せる */
 const S=(t,h,n,g,ghost,l)=>({t,h,n:n.split(','),g,ghost,l});
 const ST=[
@@ -89,6 +92,24 @@ S('上下の かがみ','下の 音と おなじ はなれかたで、上にも 
 S('かいだんを のぼる','1つずつ あがる。いちばん 上の つぎは どこ？','0,1,2,3,4,0,1,2',3,0,'「上まで いったら 下から」。じゅんかんする きまりだよ。'),
 S('だんだん ふえる','音の かずが どう かわる？ つづきを つくろう。','0,02,024,,0,02,024,',4,0,'1つ、2つ、3つ、おやすみ。かずの きまりを みつけたね。'),
 S('そつぎょう もんだい','「かがみ」と「くりかえし」の 両方を つかうよ。はじめの 2つが ヒント。','0,24,24,0,0,24,24,0',2,0,'おめでとう！ 音の はかせ だね。'),
+S('耳で さがそう','みぎの 4つは、きまりが ないよ。「おてほん」を よく きいてね。','0,2,1,3,2,4,3,',4,0,'1つ きいて、1つ ぬる。耳の アンテナが のびたね。'),
+S('おりて くる 音','はじめの 3つの つづきを、耳で さがそう。','4,3,2,4,3,2,0,0',3,0,'おなじ 音が 2つ つづく ところも わかったね。'),
+S('ヒントは 2つだけ','のこりは 耳だけが たより。おやすみも あるよ。','3,3,2,0,,4,3,0',2,0,'おやすみまで きこえたら、もう 耳の めいじんだよ。'),
+S('1つ 上へ ずらす','ひだりの 4つを、ぜんぶ 1つ 上に ずらして つづけよう。','0,1,0,2,1,2,1,3',4,0,'かたちは おなじで 高さが ちがう。曲づくりで よく つかう わざだよ。'),
+S('1つ 下へ ずらす','こんどは、ぜんぶ 1つ 下に。','4,3,4,2,3,2,3,1',4,0,'かたちを うごかすのは、さんすうの「へいこういどう」だね。'),
+S('2つ 上へ ずらす','ひだりの 4つを、2つ 上に ずらそう。','0,2,1,,2,4,3,',4,0,'2だん とんでも、おなじ ふしに きこえたかな？'),
+S('上下 さかさま','高い 音は ひくく、ひくい 音は 高く。ミは そのまま。','0,1,3,2,4,3,1,2',4,0,'水に うつった けしきみたい。ミが 水めんだよ。'),
+S('うしろから よむ','ひだりを うしろから よんで、みぎに ならべよう。','02,4,1,,,1,4,02',4,0,'さかさことば（トマト、しんぶんし）と おなじ しくみだね。'),
+S('りょうほう さかさま','うしろから よんで、上下も ひっくりかえそう！','0,0,1,3,1,3,4,4',4,0,'左右と 上下を かえすと、ぐるっと 半かいてん したのと おなじだよ。'),
+S('2つ 上と いっしょ','いつも、ある 音と その 2つ 上が いっしょに なるよ。','02,13,24,13,02,24,13,02',3,0,'2つの 音が なかよく ひびくね。'),
+S('3つの わおん','3つ かさなる 音を、はんたいの じゅんばんに。','023,,14,3,14,,023,3',4,0,'ド・ミ・ソは、いちばん 有名な わおんだよ。'),
+S('わおんと ふし','わおんの あいだに 1つの 音。耳で さがそう。','03,0,14,1,03,2,14,024',4,0,'ばんそうと ふしが いっしょに なったね。'),
+S('タン・ウン・タン','3つで くりかえす リズム。8つめまで つづけよう。','3,,3,3,,3,3,',3,0,'3つずつの くりかえしを 見つけたね。'),
+S('2つごとと 3つごと','ドは 2つごと、ラは 3つごとに なるよ。','04,,0,4,0,,04,',4,0,'2と 3の りょうほうで わりきれる ところで、いっしょに なる！'),
+S('3つの リズム','ドは 2つごと、ミは 3つごと、ソは 4つごと。','023,,0,2,03,,02,',4,0,'九九の だんを、音で きいたみたいだね。'),
+S('メリーさんの ひつじ','しっている 曲かな？ はじめの 音は ミ。','2,1,0,1,2,2,2,',1,0,'ド・レ・ミだけで、せかいの 名曲が ひけたね！'),
+S('ジングルベル','クリスマスの 曲。はじめは「ミ ソ」。','2,3,0,1,2,,2,2',2,0,'まちの 音楽も、耳で さがして ならせるよ。'),
+S('音楽 マスター しけん','「きらきらぼし」に わおんを つけよう。はじめは「ド・ミ」。','02,0,03,3,04,4,03,',1,0,'おめでとう！ ほんものの 音楽 マスターだ！'),
 {t:'じゆうに つくる',h:'すきな ように ぬって、じぶんの 曲と もようを つくろう。',n:null}];
 const HZ=[261.6,293.7,329.6,392,440],COL=['#e2382b','#f59a1b','#ffc62b','#1f9e8c','#2b6fd6'],NAME=['ド','レ','ミ','ソ','ラ'];
 const given=(s,c,r)=>s.n&&s.n[c].includes(r)&&(s.g==-1?r<2:c<s.g);
@@ -125,7 +146,7 @@ function go(m){stop();P.m=m;const s=ST[m];G=new Set(P.work[m]||[]);if(s.n)s.n.fo
  P.done.includes(m)?speak('on',`ステージ${m+1} クリアずみ`,s.l,true):speak('','マスを タッチして ぬろう','「ならす」で 2かい くりかえして きこえるよ。白い てんは はじめから ある 音。');save()}
 function change(f){const before=[...G];f();if(before.join()==[...G].join())return;hist.push(before);P.work[P.m]=[...G];save();draw();
  const s=ST[P.m];if(s.n){const t=target(s);if(t.size==G.size&&[...t].every(k=>G.has(k)))return clear();
-  if(G.size>=t.size)speak('','おしい！ どこかが ちがうよ','「おてほん」を きいて くらべてみよう。');else speak('',`あと すこし`,s.h)}}
+  if(G.size>=t.size){const c=[0,1,2,3,4,5,6,7].find(c=>[0,1,2,3,4].some(r=>t.has(key(c,r))!=G.has(key(c,r))));speak('',`おしい！ ひだりから ${c+1}ばんめが ちがうよ`,'「おてほん」を きいて くらべてみよう。')}else speak('',`あと すこし`,s.h)}}
 $('grid').addEventListener('click',e=>{const g=e.target.closest('.cell');if(!g)return;const c=+g.dataset.c,r=+g.dataset.r,k=key(c,r);
  if(given(ST[P.m],c,r)){audio();beep(r,ac.currentTime,.4);return}
  change(()=>{if(G.has(k))G.delete(k);else{G.add(k);audio();beep(r,ac.currentTime,.4)}})});

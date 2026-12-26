@@ -78,7 +78,7 @@ dialog::backdrop{background:rgba(8,22,50,.72)}
 #up{text-align:center;padding:24px}#up svg{width:min(210px,60vw)}#up p{margin:8px 0 18px}
 @media(max-width:560px){.rank{grid-template-columns:52px minmax(0,1fr)}.rank>svg{width:52px}.rank div{grid-column:1/3}}
 </style>
-<dialog id="mapd" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="16">じゆうに つくる</button></div></dialog>
+<dialog id="mapd" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="32">じゆうに つくる</button></div></dialog>
 <dialog id="up" aria-label="ランククリア"><div id="medal"></div><h2 id="uph"></h2><p id="upp"></p><button class="x" id="upok">つぎへ すすむ</button></dialog>
 <style>
 /* 高さの 小さい 画面では つめて、1画面に おさめる */
@@ -97,15 +97,16 @@ h1{font-size:clamp(22px,3vw,28px)}
 <script src="sim.js"></script>
 <script>
 {
-const {ST,world,run,won,count,DX,DY}=Robo,$=i=>document.getElementById(i),KEY='robo-meirei-v1',FREE=16;
+const {ST,world,run,won,count,DX,DY}=Robo,$=i=>document.getElementById(i),KEY='robo-meirei-v1',FREE=ST.length-1;
 const NAME={f:'まえへ',r:'みぎ',l:'ひだり',w:'わざ',rep:'くりかえし',till:'ゴールまで',if:'もし'},COND={f:'まえ',r:'みぎ',l:'ひだり'};
 const S='fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"';
 const ICON={f:`<path ${S} d="M16 27V6M7 14L16 5L25 14"/>`,r:`<path ${S} d="M7 27V17a7 7 0 0 1 7-7H26M19 3L26 10L19 17"/>`,l:`<path ${S} d="M25 27V17a7 7 0 0 0-7-7H6M13 3L6 10L13 17"/>`,w:'<path fill="#ffd23f" d="M16 2L20 12L30 12.500L22 19L25 29L16 23L7 29L10 19L2 12.500L12 12z"/>',
  rep:`<path ${S} d="M26 13A11 11 0 1 0 27 19M27 5V13H19"/>`,till:`<path ${S} d="M8 29V4H25L20 10L25 16H8"/>`,if:`<path ${S} d="M16 29V19M16 19L6 8M16 19L26 8M6 15V8H13M26 15V8H19"/>`};
 const ic=k=>`<svg viewBox="0 0 32 32" aria-hidden="true">${ICON[k]}</svg>`;
-const RANKS=[['うごかし みならい','じゅんばんに めいれいする','#1f9e6e'],['くりかえし めいじん','おなじ うごきを みつける','#6b46c1'],['もしも はかせ','ロボットが じぶんで えらぶ','#0c7f93'],['わざの マスター','まとめて なまえを つける','#c42a4b']];
+const RANKS=[['うごかし みならい','じゅんばんに めいれいする','#1f9e6e'],['くりかえし めいじん','おなじ うごきを みつける','#6b46c1'],['もしも はかせ','ロボットが じぶんで えらぶ','#0c7f93'],['わざの マスター','まとめて なまえを つける','#c42a4b'],
+ ['くりかえし はかせ','くりかえしの なかの くりかえし','#8a5a12'],['めいろ たんけんか','かべぞいに しらべて すすむ','#2b6fd6'],['わざの くみあわせ','わざと くりかえしを いっしょに','#9a3a8a'],['ロボット マスター','ぜんぶの めいれいを つかいこなす','#12264a']];
 const fresh=()=>({m:0,done:[],progs:{},map:null}),blank=()=>({main:[],waza:[]});
-let A={v:1,p:0,fast:false,players:[fresh(),fresh()]},P=A.players[0],G=blank(),cur={in:'main',i:0},sel=0,hist=[],nid=1,live=null,timer=0,W;
+let A={v:1,n:FREE,p:0,fast:false,players:[fresh(),fresh()]},P=A.players[0],G=blank(),cur={in:'main',i:0},sel=0,hist=[],nid=1,live=null,timer=0,W;
 const free=i=>i==FREE||i==0||P.done.includes(i)||P.done.includes(i-1),rankOf=i=>i/4|0,has=r=>[0,1,2,3].every(k=>P.done.includes(r*4+k));
 const st=()=>ST[P.m],mapOf=()=>P.m==FREE?(P.map||st().m):st().m;
 const save=()=>{P.progs[P.m]=G;try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
@@ -158,7 +159,8 @@ function tick(){if(!live||live.stop)return;const{value:e,done}=live.it.next();
  if(done){const w=won(W);live.stop=true;live.hot=w?0:live.hot;code();return finish(w?'win':'short')}
  live.hot=e.id;if(e.ev=='turn')W.a+=e.t*90;if(e.ev=='hole'){W.x+=DX[W.d];W.y+=DY[W.d];W.dead=true}pose();if(e.got)$(`b${W.x}_${W.y}`)?.remove();code();
  if(e.ev=='hole'||e.ev=='long'){live.stop=true;code();return finish(e.ev)}
- if(!live.step)timer=setTimeout(tick,(e.ev=='look'?.55:1)*(A.fast?150:430))}
+ /* ながい みちは だんだん はやく */
+ live.n=(live.n||0)+1;if(!live.step)timer=setTimeout(tick,(e.ev=='look'?.55:1)*(A.fast?150:430)*Math.max(.3,Math.min(1,1.3-live.n/100)))}
 function finish(r){const m=P.m;
  if(r=='win'){const first=m<FREE&&!P.done.includes(m);if(first)P.done.push(m);save();head();speak('on',m<FREE?`ステージ${m+1} クリア！`:'じぶんの めいろを クリア！',st().l,m<FREE);if(first&&has(rankOf(m)))rankUp(rankOf(m));return}
  if(r=='hole')return speak('','おっと！ みちが ないよ','あかい ブロックの ところで おちちゃった。その てまえを なおしてみよう。');
@@ -188,9 +190,12 @@ const paint=g=>{stop(true);const x=+g.dataset.x,y=+g.dataset.y,m=mapOf().map(r=>
 $('board').addEventListener('click',e=>{const g=e.target.closest('[data-x]');if(g)paint(g)});
 $('board').addEventListener('keydown',e=>{const g=e.target.closest('[data-x]');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();const[x,y]=paint(g);$('board').querySelector(`[data-x="${x}"][data-y="${y}"]`)?.focus()}});
 const pick=e=>{const b=e.target.closest('[data-m]');if(b){$('mapd').close();go(+b.dataset.m)}};
-$('dots').addEventListener('click',pick);$('mapd').addEventListener('click',pick);$('open').onclick=()=>$('mapd').showModal();$('shut').onclick=()=>$('mapd').close();$('next').onclick=$('upok').onclick=next;
+$('dots').addEventListener('click',pick);$('mapd').addEventListener('click',pick);$('open').onclick=()=>{$('mapd').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('mapd').close();$('next').onclick=$('upok').onclick=next;
 $('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){A.p=+b.dataset.p;P=A.players[A.p];go(P.m)}});
-const boot=d=>{let g=d?.players?d:null;if(!g)try{g=JSON.parse(localStorage.getItem(KEY))}catch{}if(g?.players?.length==2)A=g;P=A.players[A.p];go(P.m)};
+const boot=d=>{let g=d?.players?d:null;if(!g)try{g=JSON.parse(localStorage.getItem(KEY))}catch{}if(g?.players?.length==2)A={n:16,...g};
+ /* ステージが ふえて「じゆうに つくる」の ばんごうが かわったら、作品も うつす */
+ {const was=A.n??16;if(was!=FREE)for(const q of A.players){if(q.progs[was]){q.progs[FREE]=q.progs[was];delete q.progs[was]}if(q.m==was)q.m=FREE}A.n=FREE}
+ P=A.players[A.p];go(P.m)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>A);hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script>

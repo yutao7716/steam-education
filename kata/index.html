@@ -38,6 +38,7 @@ dialog::backdrop{background:rgba(30,12,50,.7)}
 .free{padding:12px 20px 18px;border-top:2px solid #eadcf3}.free button{width:100%;border-radius:16px;background:var(--ink);color:#fff}
 .play{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
 #tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));grid-auto-rows:92px;gap:8px;overflow-y:auto;align-content:start}
+#tray.many{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));grid-auto-rows:82px}
 #tray button{background:#efe6fb;border-radius:14px;padding:4px;position:relative;touch-action:none}
 #tray button[aria-pressed=true]{background:var(--sun)}
 #tray svg{width:100%;height:100%;pointer-events:none}
@@ -53,13 +54,15 @@ dialog::backdrop{background:rgba(30,12,50,.7)}
 <div id="say" role="status"><b></b><span></span><button id="next" hidden>つぎへ</button></div>
 <div class="tools"><button id="left" tabindex="-1" style="pointer-events:none"></button><button id="turn">まわす</button><button id="flip">うらがえす</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
-<dialog id="mapd"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="12">じゆうに つくる</button></div></dialog>
+<dialog id="mapd"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="30">じゆうに つくる</button></div></dialog>
 <script>
 {
-const $=i=>document.getElementById(i),KEY='kata-puzzle-v1',FREE=12;
+const $=i=>document.getElementById(i),KEY='kata-puzzle-v1',FREE=30;
 const fresh=()=>({m:0,done:[],work:{}});
-let A={v:1,p:0,players:[fresh(),fresh()]};
-try{const g=JSON.parse(localStorage.getItem(KEY));if(g?.players?.length==2)A=g}catch{}
+let A={v:1,n:FREE,p:0,players:[fresh(),fresh()]};
+try{const g=JSON.parse(localStorage.getItem(KEY));if(g?.players?.length==2)A={n:12,...g}}catch{}
+/* ステージが ふえて「じゆうに つくる」の ばんごうが かわったら、作品も うつす */
+{const was=A.n??12;if(was!=FREE)for(const q of A.players){if(q.work[was]){q.work[FREE]=q.work[was];delete q.work[was]}if(q.m==was)q.m=FREE}A.n=FREE}
 let P=A.players[A.p];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
 const free=i=>i==FREE||i==0||P.done.includes(i)||P.done.includes(i-1);
@@ -72,11 +75,12 @@ function head(){const m=P.m,k=m/3|0,btn=i=>`<button data-m="${i}" class="${P.don
 function clear(){const first=!P.done.includes(P.m);if(first)P.done.push(P.m);save();head();
  const k=P.m/3|0,all=[0,1,2].every(j=>P.done.includes(k*3+j));
  speak('on',first&&all?`ランク${k+1} クリア！ バッジを ゲット！`:`ステージ${P.m+1} クリア！`,ST[P.m].l,true)}
-$('open').onclick=()=>$('mapd').showModal();$('shut').onclick=()=>$('mapd').close();
+$('open').onclick=()=>{$('mapd').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('mapd').close();
 document.addEventListener('click',e=>{const m=e.target.closest('button[data-m]');if(m){$('mapd').close();go(+m.dataset.m);return}
  const p=e.target.closest('button[data-p]');if(p){A.p=+p.dataset.p;P=A.players[A.p];go(P.m)}});
 $('next').onclick=()=>go(P.m+1<FREE?P.m+1:FREE);
-const RANKS=['はめて みよう','まわして はめる','いろいろな かたち','うらがえし'];
+const RANKS=['はめて みよう','まわして はめる','いろいろな かたち','うらがえし',
+ '5×5の せかい','えを つくる','もっと おおきく','あなと でこぼこ','ひろい パズル','かたち マスター'];
 const S=(t,h,map,l)=>({t,h,map:map.split(' '),l});
 const ST=[
 S('かぎと かぎ','かたちを タッチして、わくの なかを タッチしよう。','AAB ABB','3マスと 3マスで 6マス。かけざんなら 2×3 だね。'),
@@ -91,8 +95,26 @@ S('おうち','いえの かたちを かんせいさせよう。','..AA.. .BAAC
 S('うらがえし','まわしても はまらない ときは「うらがえす」。','AAAB ACCB DCCB DDDB','うらがえすと、かがみに うつした かたちに なるよ。'),
 S('でこぼこ','のこりの あなの かたちを 考えよう。','AABBB CAAB. CCDDD .CDEE','先の ことを 考えて おけたね。'),
 S('そつぎょう もんだい','8この かたちで 6×6。大きい ものから！','AAABBB CAADBB CCDDEE CFDGGE FFFGHE FFHHHE','おめでとう！ 6×6＝36マス。かたち はかせだ！'),
+S('5×5の パズル','おおきい かたちから じゅんばんに。','FFBBA EFBBA ECBAA ECCCA DDDCA','5×5＝25マス。はやく できたかな？'),
+S('まんなかに あな','あなの まわりは、どの かたちが ぴったり？','AABBB CAAFF CC.FF DCCEE DDDEE','25マスから あな 1つを ひいて、24マスだね。'),
+S('おさかな','しっぽと ひれに はいる かたちを さがそう。','..DFF..B .DDDF.GB CCDEGGGB .CCEG.AA ..EEE..A','えを かたちに わけると、ぜんぶで 28マスに なったね。'),
+S('ハート','左と 右が おなじ かたち。でも なかみは ちがうよ。','.EE.EF. DDEEEFF DDBBBCF .DBACC. ..BAC.. ...A...','まんなかで おると ぴったり かさなる。「線たいしょう」と いうよ。'),
+S('ふね','ほの とがった ところから はじめよう。','...A.... ...AA... ...AFF.. EEEDFFBB .DDDBBB. ..DCCC..','さんかくの ほも、しかくの あつまりで つくれるね。'),
+S('もみの 木','ほそい みきには、ほそい かたち。','...B... ..BBB.. .DDEEE. ..DFF.. .GDCFF. GGDCAAA ...C... ...C...','せまい ところから きめるのが、パズルの コツだよ。'),
+S('6×5の パズル','小さい かたちは、さいごまで とっておこう。','BBBBBC GGBDCC GFDDDC FFFDEE AAAEEE','6×5＝30マス。うらがえしにも なれてきたね。'),
+S('ロケット','さきっぽと つばさに ちゅうもく！','..EE.. .AEDD. .AADC. .ADDC. .FCCC. GFFFBB GG..BB','むずかしい かたちが ロケットに へんしんしたね。'),
+S('かめ','あしの 小さな でっぱりが ヒントだよ。','..FFFF.. .EDDDDC. AEEBDCCC AABBBGGG .BB..GG.','でっぱりに あう かたちを さがす。いい さくせんだね。'),
+S('ドーナツ','まんなかの あなを よけて ぐるっと。','GGHHAA GFHHAA FF..BA FD..BC EDDDBC EEDCCC','6×6－4＝32マス。ひきざんで 大きさが わかるよ。'),
+S('ねこ','みみと あごの とがった ところから。','B....A BC..AA BCEEEF CCDDFF DDDGFF .DGGF. ..GG..','とがった ところは、はいる かたちが すくないから きめやすいね。'),
+S('おしろ','とうが 4つ。もんの あなに 気をつけて。','A.B.D.C AABBDCC AEDDDCC EEE.DFC GG...FF GG...FF','でこぼこの かずを かぞえると、大きさが わかるね。'),
+S('6×6の パズル','大きな かたちほど、はいる ばしょが すくないよ。','AABBBD EAACBD EACCBD EAGCDD HGGGFD HHGFFF','6×6＝36マス。おく じゅんばんが だいじだったね。'),
+S('くるま','タイヤの ところが むずかしいよ。','..EEEE.. .AAAFFF. BACDDDHH BBCCDGHH .BC..GG.','うすい ところから さきに。もう めいじんだね。'),
+S('ダイヤ','ななめの ふちを よく 見てね。','...D... ..DDF.. .EDFFF. EEEBAAA .EBBBB. ..CCB.. ...C...','1、3、5、7、5、3、1で 25マス。まんなかまで 2つずつ ふえているよ。'),
+S('7×5の パズル','ひろい ばしょ。かどから せめよう。','AAADGGG BADDDFG BAADFFG BCCCEHH BBCEEHH','7×5＝35マス。こんなに ひろいのに すごい！'),
+S('きかんしゃ','えんとつと しゃりんから かんがえよう。','GG...... FG.A..HH FG.A..HH FEDABBBB FEDDDBCC .ED..CC.','スチームとっきゅう、しゅっぱつ しんこう！'),
+S('かたち マスター しけん','10この かたちで 7×7。いそがず じっくり！','HHHHEEE IIIHEED JIFFFFD JJJGFCD AJJGGCD AAAACCC ABBBBBC','おめでとう！ 7×7＝49マス。ほんものの かたち マスターだ！'),
 {t:'じゆうに つくる',h:'すきな かたちを ならべて、もようを つくろう。',map:Array(6).fill('??????')}];
-const COL=['#e2382b','#2b6fd6','#f59a1b','#1f9e6e','#b0399a','#7b4fc4','#c9a200','#0c7f93'];
+const COL=['#e2382b','#2b6fd6','#f59a1b','#1f9e6e','#b0399a','#7b4fc4','#c9a200','#0c7f93','#7a4a24','#5c6b78'];
 const norm=c=>{const x=Math.min(...c.map(p=>p[0])),y=Math.min(...c.map(p=>p[1]));return c.map(p=>[p[0]-x,p[1]-y]).sort((a,b)=>a[1]-b[1]||a[0]-b[0])};
 const rot=c=>norm(c.map(([x,y])=>[-y,x])),flip=c=>norm(c.map(([x,y])=>[-x,y]));
 let pieces,cellsOfBoard,W,H,sel=0,hist=[],ghost=null,drag=null;
@@ -100,8 +122,8 @@ function build(m){const s=ST[m];H=s.map.length;W=s.map[0].length;cellsOfBoard=ne
  s.map.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch=='.')return;cellsOfBoard.add(x+','+y);if(ch!='?')(by[ch]||=[]).push([x,y])}));
  let list=Object.keys(by).sort().map(k=>norm(by[k]));
  if(m==FREE)list=['AAAA','AAA/A..','AAA/.A.','AA./.AA','AA/AA','AAA/A..','AA/A.','AAA'].map(d=>norm(d.split('/').flatMap((r,y)=>[...r].flatMap((ch,x)=>ch=='A'?[[x,y]]:[]))));
- // ランク2・3は まわした むき、ランク4は うらがえした むきで くばる
- return list.map((c,i)=>{const k=m/3|0;if(m<FREE&&k>0){if(k==3)c=flip(c);for(let n=0;n<1+i%3;n++)c=rot(c)}return{c,at:null}})}
+ // ランク2・3は まわした むき、ランク4は うらがえした むき、ランク5からは まざった むきで くばる
+ return list.map((c,i)=>{const k=m/3|0;if(m<FREE&&k>0){if(k==3||k>3&&i%2)c=flip(c);for(let n=0;n<1+i%3;n++)c=rot(c)}return{c,at:null}})}
 const taken=skip=>new Set(pieces.flatMap((p,i)=>i==skip||!p.at?[]:p.c.map(([x,y])=>(x+p.at[0])+','+(y+p.at[1]))));
 const fits=(i,at)=>{const t=taken(i);return pieces[i].c.every(([x,y])=>{const k=(x+at[0])+','+(y+at[1]);return cellsOfBoard.has(k)&&!t.has(k)})};
 /* ゆびの いる ところを まんなかにして おく。だめなら、そのマスを ふくむ おきかたを さがす */
@@ -111,11 +133,12 @@ function spot(i,fx,fy){const c=pieces[i].c,w=Math.max(...c.map(p=>p[0]))+1,h=Mat
 const squares=(c,at,color,extra='')=>c.map(([x,y])=>`<rect x="${(x+at[0])*100+4}" y="${(y+at[1])*100+4}" width="92" height="92" rx="14" fill="${color}" ${extra}/>`).join('');
 function draw(){$('board').setAttribute('viewBox',`-8 -8 ${W*100+16} ${H*100+16}`);let h='';
  for(const k of cellsOfBoard){const[x,y]=k.split(',').map(Number);h+=`<rect x="${x*100+2}" y="${y*100+2}" width="96" height="96" rx="10" fill="#e4d8f5" stroke="#b9a3dd" stroke-width="2"/>`}
- pieces.forEach((p,i)=>{if(p.at)h+=`<g data-i="${i}" style="cursor:pointer">${squares(p.c,p.at,COL[i%8])}</g>`});
- if(ghost)h+=squares(pieces[sel].c,ghost,COL[sel%8],'opacity=".45" pointer-events="none"');
+ pieces.forEach((p,i)=>{if(p.at)h+=`<g data-i="${i}" style="cursor:pointer">${squares(p.c,p.at,COL[i%COL.length])}</g>`});
+ if(ghost)h+=squares(pieces[sel].c,ghost,COL[sel%COL.length],'opacity=".45" pointer-events="none"');
  $('board').innerHTML=h;
+ $('tray').className=pieces.length>8?'many':'';
  $('tray').innerHTML=pieces.map((p,i)=>{if(p.at)return'';const w=Math.max(...p.c.map(q=>q[0]))+1,ht=Math.max(...p.c.map(q=>q[1]))+1,n=Math.max(w,ht,3);
-  return`<button data-t="${i}" aria-pressed="${i==sel}" aria-label="${p.c.length}マスの かたち"><svg viewBox="${(w-n)*50} ${(ht-n)*50} ${n*100} ${n*100}">${squares(p.c,[0,0],COL[i%8])}</svg><small>${p.c.length}</small></button>`}).join('');
+  return`<button data-t="${i}" aria-pressed="${i==sel}" aria-label="${p.c.length}マスの かたち"><svg viewBox="${(w-n)*50} ${(ht-n)*50} ${n*100} ${n*100}">${squares(p.c,[0,0],COL[i%COL.length])}</svg><small>${p.c.length}</small></button>`}).join('');
  const has=pieces[sel]&&!pieces[sel].at;$('turn').disabled=$('flip').disabled=!has;$('undo').disabled=!hist.length;
  const left=cellsOfBoard.size-taken(-1).size;$('left').textContent=`のこり ${left}マス`}
 const snap=()=>pieces.map(p=>({c:p.c,at:p.at}));
@@ -134,7 +157,7 @@ $('tray').addEventListener('pointerdown',e=>{const b=e.target.closest('button');
  for(const x of $('tray').children)x.setAttribute('aria-pressed',x==b);$('turn').disabled=$('flip').disabled=false});
 addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>12)drag.moved=true;
  if(drag.moved){ghost=onBoard(e)?spot(sel,...point(e)):null;const g=ghost;drawGhost(g)}});
-function drawGhost(g){$('board').querySelector('#gh')?.remove();if(g)$('board').insertAdjacentHTML('beforeend',`<g id="gh" opacity=".45" pointer-events="none">${squares(pieces[sel].c,g,COL[sel%8])}</g>`)}
+function drawGhost(g){$('board').querySelector('#gh')?.remove();if(g)$('board').insertAdjacentHTML('beforeend',`<g id="gh" opacity=".45" pointer-events="none">${squares(pieces[sel].c,g,COL[sel%COL.length])}</g>`)}
 addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(d.moved&&onBoard(e)){const at=spot(sel,...point(e));ghost=null;at?place(at):draw()}else{ghost=null;draw()}});
 addEventListener('pointercancel',()=>{drag=null;ghost=null;draw()});
 $('turn').onclick=()=>{pieces[sel].c=rot(pieces[sel].c);keep();draw()};

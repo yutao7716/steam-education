@@ -10,7 +10,7 @@ const MEKA={
    if(!speed[b]){speed[b]=s;from[b]=a;q.push(b)}else if(Math.abs(speed[b]-s)>1e-6)jam=true})}
   return{speed,from,order:q,jam}},
  goalOk:(want,s)=>!!s&&(!want.dir||Math.sign(s)==want.dir)&&(!want.n||Math.abs(Math.abs(s)-want.n)<.01),
- /* {f してん, l にもつの いち, e おす いち, W にもつの おもさ, F おす ちから} → lift: あがるか, up: おす手が 1うごく とき にもつが うごく きょり */
- lever({f,l,e,W,F}){const dl=Math.abs(l-f),de=Math.abs(e-f);return{dl,de,lift:de>0&&F*de>=W*dl,up:de?dl/de:0}}
+ /* {f してん, l にもつの いち, e おす いち, W にもつの おもさ, F おす ちから, C てつだう おもり, g その いち} → lift: あがるか, up: おす手が 1うごく とき にもつが うごく きょり */
+ lever({f,l,e,W,F,C=0,g=f}){const dl=Math.abs(l-f),de=Math.abs(e-f),dg=Math.abs(g-f);return{dl,de,dg,lift:de>0&&F*de+C*dg>=W*dl,up:de?dl/de:0}}
 };
 if(typeof module!='undefined')module.exports=MEKA;
