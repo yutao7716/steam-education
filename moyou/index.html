@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>もようの はんこ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="stylesheet" href="../kyotsu/shell.css"><link rel="stylesheet" href="../kyotsu/art.css">
+<style>:root{--bg:#2f5597;--dk:#1c3769}</style>
+</head>
+<body>
+<main>
+<div class="play">
+<div class="panel col"><div class="stage"><canvas id="tile" class="touch" aria-label="はんこ"></canvas></div><div class="pal" id="shapes"></div><div class="pal" id="inks"></div></div>
+<div class="panel col"><ul class="chips" id="chips"></ul><div class="stage" id="modelbox"><canvas id="model"></canvas><i>おてほん</i></div><div class="stage"><canvas id="wall"></canvas><i>きみの もよう</i></div><div class="pal" id="rules"></div><div class="pal" id="opts"></div></div>
+</div>
+<div class="tools"><button class="main" id="run"></button><button id="hint">ヒント</button><button id="frame" aria-pressed="false">わくを 見る</button><button id="undo">もどす</button><button id="clear">はじめから</button><button id="album">アルバム</button></div>
+</main>
+<script src="../kyotsu/shell.js"></script><script src="../kyotsu/art.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script>
+{
+const RANKS=['いろの くりかえし','まとまりを さがす','さんかくの もよう','まるい もよう','だんちがい','かがみで ひらく','くるくる まわす','どの ならべかた？','にほんの もよう','もよう マスター'];
+const INK=['#e2382b','#ffc62b','#1f9e5a','#2b6fd6','#49c3ea','#f58fbd','#7b4fc4','#22304a'],INAME=['あか','きいろ','みどり','あお','みずいろ','ももいろ','むらさき','くろ'];
+const GROUND=['#fff6e0','#cfeedd','#ffdbe7','#14264d'],GNAME=['クリーム','わかば','さくら','よぞら'];
+const SHAPE={s:'しかく',c:'まる',t:'さんかく',q:'おうぎ',l:'はっぱ',w:'みち'};
+const RULE={n:'そのまま',b:'だんちがい',m:'よこ かがみ',M:'たてよこ かがみ',h:'さかさま',r:'くるくる'};
+const used=(s,i)=>[...new Set(s.cells.filter(Boolean).map(c=>c[i]))];
+const TESTS={col:[v=>`いろを ${v}つ いじょう`,(s,v)=>used(s,1).length>=v],just:[v=>`いろは ちょうど ${v}つ`,(s,v)=>used(s,1).length==v],
+ cell:[v=>`${v}マス いじょう ぬる`,(s,v)=>s.cells.filter(Boolean).length>=v],shp:[v=>`かたちを ${v}しゅるい`,(s,v)=>used(s,0).length>=v],
+ use:[v=>`「${SHAPE[v[0]]}」を ${v[1]}つ いじょう`,(s,v)=>s.cells.filter(c=>c[0]==v[0]).length>=v[1]],rule:[v=>`「${RULE[v]}」で ならべる`,(s,v)=>s.rule==v]};
+let st,m,s,goal,hist=[],sh='s',ink='0',frame=false,mark=null,timer=0,pend=null;
+const blank=()=>({N:st.N,g:0,rule:st.rules?.[0]||goal?.rule||'n',cells:Array(st.N**2).fill('')});
+function cell(c,code,x,y,z){c.save();c.translate(x+z/2,y+z/2);c.rotate(code[2]*Math.PI/2);c.fillStyle=c.strokeStyle=INK[code[1]];const h=z/2;c.beginPath();
+ if(code[0]=='s')c.rect(-h,-h,z,z);if(code[0]=='c')c.arc(0,0,h*.78,0,7);
+ if(code[0]=='t'){c.moveTo(-h,-h);c.lineTo(h,-h);c.lineTo(-h,h)}
+ if(code[0]=='q'){c.moveTo(-h,-h);c.arc(-h,-h,z,0,Math.PI/2)}
+ if(code[0]=='l'){c.arc(-h,h,z,-Math.PI/2,0);c.arc(h,-h,z,Math.PI/2,Math.PI)}
+ if(code[0]=='w'){c.lineWidth=z*.3;c.arc(-h,-h,h,0,Math.PI/2);c.stroke();c.beginPath();c.arc(h,h,h,Math.PI,Math.PI*1.5);c.stroke()}else c.fill();c.restore()}
+/* ひろい もよう。rows は たてに 見せる マスの かず */
+function wall(cv,p,rows,lines,bad){const[c,w,h]=fit(cv);if(!w||!h)return;const z=Math.ceil(h/rows);c.fillStyle=GROUND[p.g||0];c.fillRect(0,0,w,h);
+ for(let y=0;y<rows;y++)for(let x=0;x*z<w;x++){const q=MOYO.at(p,x,y);if(q)cell(c,q,x*z,y*z,z);
+  if(bad&&q!=MOYO.at(bad,x,y)){c.strokeStyle='#ff2d8a';c.lineWidth=z*.09;c.strokeRect(x*z+z*.1,y*z+z*.1,z*.8,z*.8)}}
+ if(lines){c.strokeStyle=p.g==3?'#fff':'#22304a';c.lineWidth=Math.max(2,z*.06);c.setLineDash([z*.22,z*.14]);c.beginPath();const T=p.N*z;
+  for(let y=0;y*T<h;y++){const o=p.rule=='b'&&y&1?(p.N>>1)*z:0;c.moveTo(0,y*T);c.lineTo(w,y*T);for(let x=0;x*T+o<w;x++){c.moveTo(x*T+o,y*T);c.lineTo(x*T+o,y*T+T)}}c.stroke();c.setLineDash([])}}
+const box=(w,h)=>{const z=Math.floor(Math.min(w,h)/s.N),k=z*s.N;return[(w-k)/2,(h-k)/2,z]};
+function tile(){const[c,w,h]=fit($('tile')),[ox,oy,z]=box(w,h);c.clearRect(0,0,w,h);c.fillStyle=GROUND[s.g];c.fillRect(ox,oy,z*s.N,z*s.N);
+ s.cells.forEach((q,i)=>q&&cell(c,q,ox+i%s.N*z,oy+(i/s.N|0)*z,z));
+ c.strokeStyle=s.g==3?'rgba(255,255,255,.35)':'rgba(34,48,74,.25)';c.lineWidth=2;c.beginPath();for(let i=1;i<s.N;i++){c.moveTo(ox+i*z,oy);c.lineTo(ox+i*z,oy+s.N*z);c.moveTo(ox,oy+i*z);c.lineTo(ox+s.N*z,oy+i*z)}c.stroke();
+ c.strokeStyle='#22304a';c.lineWidth=5;c.strokeRect(ox,oy,s.N*z,s.N*z);
+ if(mark?.i>=0){const x=ox+mark.i%s.N*z,y=oy+(mark.i/s.N|0)*z;c.globalAlpha=.6;if(goal.cells[mark.i])cell(c,goal.cells[mark.i],x,y,z);c.globalAlpha=1;c.strokeStyle='#ff2d8a';c.lineWidth=8;c.strokeRect(x+5,y+5,z-10,z-10)}}
+const rows=()=>s.N<4?6:goal?8:12;
+function paint(){tile();wall($('wall'),s,rows(),frame,mark?.bad&&goal);if(goal)wall($('model'),goal,rows(),frame);
+ $('chips').innerHTML=st.need?chips(checks(st.need,TESTS,s)):''}
+function draw(){const full=!goal||m>=21,shp=full?Object.keys(SHAPE):used(goal,0),inks=full?INK.map((_,i)=>''+i):used(goal,1).sort();
+ if(sh!='x'&&!shp.includes(sh))sh=shp[0];if(!inks.includes(ink))ink=inks[0];
+ $('shapes').innerHTML=shp.map(k=>`<button data-s="${k}" aria-pressed="${k==sh}"><canvas width="64" height="64"></canvas>${SHAPE[k]}</button>`).join('')+`<button data-s="x" aria-pressed="${sh=='x'}"><svg viewBox="0 0 32 32"><path d="M4 20L16 6L28 14L18 27H10z" fill="#fff" stroke="#22304a" stroke-width="2.5"/><path d="M4 20L10 27H18L22 21L11 12z" fill="#f58fbd" stroke="#22304a" stroke-width="2.5"/></svg>けしゴム</button>`;
+ $('shapes').querySelectorAll('canvas').forEach((c,i)=>cell(c.getContext('2d'),shp[i]+ink+'0',4,4,56));
+ $('inks').innerHTML=inks.map(i=>`<button data-c="${i}" aria-pressed="${i==ink}" aria-label="${INAME[i]}"><span class="ink" style="background:${INK[i]}"></span></button>`).join('');
+ const rs=goal?st.rules||'':'nbmMhr';$('rules').hidden=!rs;
+ $('rules').innerHTML=[...rs].map(r=>`<button data-r="${r}" aria-pressed="${r==s.rule}"><canvas width="64" height="64"></canvas>${RULE[r]}</button>`).join('');
+ $('rules').querySelectorAll('canvas').forEach((c,i)=>{const x=c.getContext('2d'),p={N:2,rule:rs[i],cells:MOYO.parse('s3 t31/s3 -')};for(let y=0;y<4;y++)for(let k=0;k<4;k++){x.fillStyle=(k>>1)+(y>>1)&1?'#fff':'#ffe08a';x.fillRect(k*16,y*16,16,16);const q=MOYO.at(p,k,y);if(q)cell(x,q,k*16,y*16,16)}});
+ $('opts').hidden=!!goal;
+ $('opts').innerHTML=(m==App.FREE?'<b>はんこ</b>'+[2,3,4,6].map(n=>`<button data-n="${n}" aria-pressed="${n==s.N}">${n}×${n}</button>`).join(''):'')+'<b>じめん</b>'+GROUND.map((g,i)=>`<button data-g="${i}" aria-pressed="${i==s.g}" aria-label="${GNAME[i]}"><span class="ink" style="background:${g}"></span></button>`).join('');
+ $('modelbox').hidden=!goal;$('hint').hidden=!goal;$('album').hidden=!!goal;$('run').hidden=m==App.FREE;$('run').textContent=goal?'くらべる':'できた！';
+ $('frame').setAttribute('aria-pressed',frame);$('frame').textContent=frame?'わくを けす':'わくを 見る';$('undo').disabled=!hist.length;paint()}
+const unmark=()=>{clearTimeout(timer);mark=null};
+function flash(q){unmark();mark=q;paint();timer=setTimeout(()=>{mark=null;paint()},2600)}
+const push=()=>{hist.push(JSON.stringify(s));if(hist.length>60)hist.shift()};
+/* かわった あと：のこして、おてほんと おなじなら クリア */
+function done(){unmark();App.keep(s);draw();if(goal){if(MOYO.same(s,goal))App.clear();else App.say('おてほんと 見くらべよう','どこから どこまでが くりかえしの 1つぶんかな？')}
+ else if(m==App.FREE)App.say('いい もようだね','きに いったら「アルバム」に いれておこう。');
+ else{const n=checks(st.need,TESTS,s).filter(q=>!q.ok).length;App.say(n?`あと ${n}つの じょうけん`:'じょうけんは ぜんぶ OK！',n?'右上の ふだを 見てね。':'きに いったら「できた！」を おそう。')}}
+/* ゆびで なぞって ぬる。1マスめが おなじ かたちなら むきを かえる */
+let pen=null;
+const spot=e=>{const r=$('tile').getBoundingClientRect(),k=$('tile').width/r.width,[ox,oy,z]=box($('tile').width,$('tile').height),x=Math.floor(((e.clientX-r.left)*k-ox)/z),y=Math.floor(((e.clientY-r.top)*k-oy)/z);return x<0||y<0||x>=s.N||y>=s.N?-1:y*s.N+x};
+$('tile').addEventListener('pointerdown',e=>{const i=spot(e);if(!e.isPrimary||i<0)return;$('tile').setPointerCapture(e.pointerId);const o=s.cells[i],p=MOYO.PER[sh];push();
+ pen=sh=='x'?'':sh+ink+(o.slice(0,2)==sh+ink?(+o[2]+1)%p:o[0]==sh?o[2]:0);s.cells[i]=pen;unmark();paint()});
+$('tile').addEventListener('pointermove',e=>{if(pen===null||!e.isPrimary)return;const i=spot(e);if(i>=0&&s.cells[i]!=pen){s.cells[i]=pen;paint()}});
+const lift=()=>{if(pen===null)return;pen=null;if(hist[hist.length-1]==JSON.stringify(s)){hist.pop();draw()}else done()};
+$('tile').addEventListener('pointerup',lift);$('tile').addEventListener('pointercancel',lift);
+document.querySelector('.play').addEventListener('click',e=>{const b=e.target.closest('.pal button');if(!b)return;const d=b.dataset;
+ if(d.s){sh=d.s;draw()}else if(d.c){ink=d.c;if(sh=='x')sh='';draw()}
+ else if(d.r&&d.r!=s.rule){push();s.rule=d.r;done()}else if(d.g&&d.g!=s.g){push();s.g=+d.g;done()}
+ else if(d.n&&d.n!=s.N){push();const N=+d.n;s.cells=Array.from({length:N*N},(_,i)=>i%N<s.N&&(i/N|0)<s.N?s.cells[(i/N|0)*s.N+i%N]:'');s.N=N;done()}});
+$('run').onclick=()=>{if(!goal){const q=checks(st.need,TESTS,s).find(q=>!q.ok);if(q)App.say('もう すこし！',`のこりの じょうけん：${q.t}`);else App.clear();return}
+ if(MOYO.same(s,goal)){App.clear();return}
+ if(s.rule!=goal.rule){flash({bad:1});App.say('ならべかたは あって いるかな？','となりの はんこの むきを よく 見てみよう。');return}
+ const n=s.cells.filter((c,i)=>c!=goal.cells[i]).length;flash({bad:1});App.say(n<3?'おしい！ もう すこし':'まだ ちがう ところが あるよ','ピンクの しかくが、おてほんと ちがう ところ。')};
+$('hint').onclick=()=>{if(MOYO.same(s,goal)){App.say('もう できているよ');return}frame=true;draw();
+ if(s.rule!=goal.rule){App.say('ヒント',`ならべかたは「${RULE[goal.rule]}」だよ。`);return}
+ const i=s.cells.findIndex((c,i)=>c!=goal.cells[i]),g=goal.cells[i];flash({i});App.say('ヒント',g?`ピンクの マスは「${INAME[g[1]]}の ${SHAPE[g[0]]}」。わくの 中が 1つぶん。`:'ピンクの マスは なにも なし。けしゴムで けそう。')};
+$('frame').onclick=()=>{frame=!frame;draw()};
+$('undo').onclick=()=>{s=JSON.parse(hist.pop());unmark();App.keep(s);draw();App.say('1つ もどしたよ')};
+$('clear').onclick=()=>{push();s=blank();unmark();App.keep(s);draw();App.say('まっさらに したよ','「もどす」で まえの もように もどれるよ。')};
+function go(i,w){m=i;st=STAGES[i];goal=st.sol?{N:st.N,g:0,rule:st.rule||'n',cells:MOYO.parse(st.sol)}:null;pen=null;unmark();hist=[];frame=i<2;s=w||blank();
+ if(pend){hist=[JSON.stringify(s)];s=pend;pend=null;App.keep(s)}draw();
+ goal?App.say('左の はんこを ぬってね','かたちと いろを えらんで、マスを タッチ。'):App.say('はんこを つくると、右に ひろがるよ','ゆびで なぞると つづけて ぬれる。')}
+const App=Shell({key:'moyou-hanko-v1',title:'もようの はんこ',ranks:RANKS,stages:STAGES,go});
+$('album').onclick=Album({key:'moyou-hanko-album-v1',get:()=>s.cells.some(Boolean)?s:null,draw:(c,p)=>wall(c,p,p.N*2,false),
+ open:w=>{pend=w;document.querySelector(`.free button[data-m="${App.FREE}"]`).click();App.say('アルバムから ひらいたよ','「もどす」で、まえに つくっていた もように もどれるよ。')}});
+new ResizeObserver(paint).observe($('tile'));new ResizeObserver(paint).observe($('wall'));
+App.start();
+}
+</script>
+</body>
+</html>
