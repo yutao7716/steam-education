@@ -1,8 +1,9 @@
 /* ころころそうちの 動きの計算とステージ。画面からもテストからも使う */
 (function(g){
 const Mt=g.Matter||require('matter-js'),{Engine,Bodies,Body,Composite,Query,Events}=Mt,R=Math.PI/180;
-const FLOOR=600,CUP={w:140,h:80,t:10},SIZE={ramp:[220,16],tramp:[120,22],domino:[16,84],fan:[64,64],saw:[240,14],cat:[68,68],pend:[50,50]},FAN=360,ROPE=150,THROW=13;
-/* f:動かない台 [中心x,中心y,幅,高さ,角度]  ball:たま  ball2:もう1つの たま  cup:カップの底  bell:ベル  p:使える部品の数 */
+const FLOOR=600,CUP={w:140,h:80,t:10},SIZE={ramp:[220,16],tramp:[120,22],domino:[16,84],fan:[64,64],saw:[240,14],cat:[68,68],pend:[50,50]},FAN=360,ROPE=150,THROW=13,PICK=40,HOLE=30;
+/* f:動かない台 [中心x,中心y,幅,高さ,角度]  ball:たま  ball2:もう1つの たま  cup:カップの底  bell:ベル  p:使える部品の数
+   star:とおり道で あつめる ほし [[x,y]]  warp:ワープ [入口x,入口y,出口x,出口y]  sol:こたえの 1つ [部品,x,y,角度]（ヒントとテスト用） */
 const TL=[300,420,240,20],TR=[630,420,350,20],SLOPE=[200,250,280,16,28];
 const ST=[
  {t:'さかを 1つ おこう',h:'たまが カップに はいるように、さかを うごかしてね。',l:'ものは したへ おちるよ。さかが あると、ななめに ころがるんだ。',p:{ramp:1},ball:[200,110],cup:[480,600],f:[]},
@@ -21,6 +22,8 @@ const ST=[
  {t:'ふりこで たまを うとう',h:'おもりを ゆびで ひっぱって、はなす たかさを きめよう。たまを カップへ。',l:'たかく ひくほど、ふりこは はやくなって、つよく あたるんだ。',p:{pend:1},ball:[420,394],cup:[680,600],f:[[370,420,200,20]]},
  {t:'ふりこと とうせきき',h:'ふりこで うった たまを、とうせききで かべの むこうへ！',l:'おめでとう！ ゆれる ちからと とばす ちからを、つなげたね。',p:{pend:1,cat:1},ball:[220,294],cup:[860,600],f:[[170,320,200,20],[620,520,30,160]]},
  {t:'じゆうに つくる',h:'すきな ぶひんで、じぶんだけの そうちを つくろう。',l:'じぶんの そうちが せいこう！ つぎは もっと とおまわりに してみよう。',p:{ramp:6,tramp:4,domino:14,fan:3,saw:2,cat:2,pend:2},ball:[100,80],cup:[880,600],f:[]}];
+const More=typeof KoroMore!='undefined'?KoroMore:require('./more.js');
+More.OLD.forEach((q,i)=>ST[i].sol=q);ST.splice(-1,0,...More.ST);
 /* ドミノは ま下の 台の うえに 立てる */
 function stand(st,x,y){let top=FLOOR;for(const[a,b,w,h,r]of st.f)if(!r&&Math.abs(x-a)<w/2&&b-h/2>=y-30&&b-h/2<top)top=b-h/2;return top-42}
 function build(st,parts){
@@ -43,6 +46,7 @@ function build(st,parts){
   const b=box(p.x,p.y,s[0],s[1],p.a);if(p.k=='tramp')tr.push(b);if(p.k=='fan')fans.push(b);return b});
  /* ドミノどうし・たまとは すべりやすく、台とは すべりにくく */
  const slip=v=>{for(const q of v.pairs)if(movers.includes(q.bodyA.parent)&&movers.includes(q.bodyB.parent)){q.friction=.03;q.frictionStatic=.1}};
+ const got=(st.star||[]).map(()=>false);let warped=0;
  let n=0,calm=0,inside=0,still=0,won=false;const hops=[],movers=[ball,ball2,...doms].filter(Boolean);
  Events.on(e,'collisionStart',v=>{for(const q of v.pairs)for(const[a,b]of[[q.bodyA,q.bodyB],[q.bodyB,q.bodyA]])if(tr.includes(a)&&(b==ball||b==ball2))hops.push([a,b])});
  Events.on(e,'collisionStart',v=>{for(const q of v.pairs)for(const[a,b]of[[q.bodyA,q.bodyB],[q.bodyB,q.bodyA]])if(cats.includes(a)&&(b==ball||b==ball2))shots.push([a,b])});
@@ -58,15 +62,17 @@ function build(st,parts){
    const v=b.velocity,k=v.x*nx+v.y*ny;Body.setVelocity(b,{x:v.x+(13-k)*nx,y:v.y+(13-k)*ny})}
   const g=ball2||ball;
   while(shots.length){const[c,b]=shots.pop();Body.setPosition(b,{x:c.position.x+Math.cos(c.aim)*48,y:c.position.y+Math.sin(c.aim)*48});Body.setVelocity(b,{x:THROW*Math.cos(c.aim),y:THROW*Math.sin(c.aim)})}
-  const g2=ball2||ball;
-  if(st.cup){const[x,y]=st.cup,p=g.position;inside=Math.abs(p.x-x)<CUP.w/2-8&&p.y>y-CUP.h+4&&p.y<y?inside+1:0;if(inside>18)won=true}
+  /* ほしは どの たまで とっても よい。ワープは はやさを そのままに 出口へ */
+  for(const b of ball2?[ball,ball2]:[ball]){const p=b.position;(st.star||[]).forEach(([x,y],i)=>{if(Math.hypot(p.x-x,p.y-y)<PICK)got[i]=true});
+   if(st.warp&&Math.hypot(p.x-st.warp[0],p.y-st.warp[1])<HOLE){const v={...b.velocity};Body.setPosition(b,{x:st.warp[2],y:st.warp[3]});Body.setVelocity(b,v);warped++}}
+  if(st.cup){const[x,y]=st.cup,p=g.position;inside=Math.abs(p.x-x)<CUP.w/2-8&&p.y>y-CUP.h+4&&p.y<y?inside+1:0;if(inside>18&&got.every(Boolean))won=true}
   if(st.bell){const[x,y]=st.bell,near=b=>Query.point([b],{x,y}).length||b.vertices.some((v,i)=>{const w=b.vertices[(i+1)%b.vertices.length],l=(w.x-v.x)**2+(w.y-v.y)**2,u=Math.max(0,Math.min(1,((x-v.x)*(w.x-v.x)+(y-v.y)*(w.y-v.y))/l));return Math.hypot(v.x+u*(w.x-v.x)-x,v.y+u*(w.y-v.y)-y)<22});
    if(near(ball)||doms.some(d=>Math.abs(d.angle)>.25&&near(d)))won=true}
   still=movers.every(b=>b.speed<.03)&&bobs.every(b=>b.speed<.03)?still+1:0;
   /* ふりこは ゆれつづけるので、たまが 止まって しばらくしたら おわり */
   calm=bobs.length&&movers.every(b=>b.speed<.03)?calm+1:0;
-  return won?'win':still>45||calm>240||n>1300||(!ball2&&(ball.position.x<-40||ball.position.x>1040)&&!doms.length)?'end':''}
- return{step,ball,ball2,bodies,get n(){return n}}}
-const api={ST,SIZE,CUP,FLOOR,FAN,ROPE,stand,build};
+  return won?'win':inside>60||still>45||calm>240||n>1300||(!ball2&&(ball.position.x<-40||ball.position.x>1040)&&!doms.length)?'end':''}
+ return{step,ball,ball2,bodies,got,get warped(){return warped},get n(){return n}}}
+const api={ST,SIZE,HOLE,CUP,FLOOR,FAN,ROPE,stand,build};
 if(typeof module!='undefined')module.exports=api;else g.Koro=api;
 })(typeof window=='undefined'?globalThis:window);
