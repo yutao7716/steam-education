@@ -80,6 +80,20 @@ dialog::backdrop{background:rgba(8,22,50,.72)}
 </style>
 <dialog id="mapd" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="16">じゆうに つくる</button></div></dialog>
 <dialog id="up" aria-label="ランククリア"><div id="medal"></div><h2 id="uph"></h2><p id="upp"></p><button class="x" id="upok">つぎへ すすむ</button></dialog>
+<style>
+/* 高さの 小さい 画面では つめて、1画面に おさめる */
+@media (max-height:760px) and (min-width:701px){
+main{height:100%;padding:8px 16px 12px;gap:7px}
+h1{font-size:clamp(22px,3vw,28px)}
+#goal{font-size:17px}#goal small{font-size:14px}
+.play{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr)}
+#map{min-height:0}
+.code{min-height:0}#prog{flex:1 1 0;min-height:0;padding:6px 10px}
+#pal{gap:4px;padding:5px 8px}#pal .chip{height:50px;flex-basis:60px}#pal .chip svg{width:24px;height:24px}
+.edit{padding:0 8px 6px}
+#say{min-height:56px;padding:6px 16px;margin-top:2px}#say b{font-size:18px}#say span{font-size:15px}
+}
+</style>
 <script src="sim.js"></script>
 <script>
 {

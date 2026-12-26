@@ -94,6 +94,20 @@ h2{margin:0;font-size:26px;line-height:1.2;font-weight:800}
 <dialog id="map" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="20">じゆうに つくる</button></div></dialog>
 <dialog id="up" aria-label="ランクアップ"><div id="medal"></div><h2 id="uph"></h2><p id="upp"></p><button class="x" id="upok">つぎへ すすむ</button></dialog>
 <svg id="ghost" viewBox="0 0 100 100"></svg>
+<style>
+/* 高さの 小さい 画面(よこ向きの iPad、ノートPC)では つめて ならべる */
+@media (max-height:760px) and (min-width:641px){
+main{padding:8px 16px 12px;gap:8px;align-content:start}
+h1{font-size:clamp(22px,3vw,30px)}
+#say{min-height:56px;padding:6px 16px;margin-top:0}
+#say b{font-size:18px}#say span{font-size:15px}
+#tray{grid-template-columns:repeat(2,108px);gap:8px;align-content:start;align-self:start}
+#tray:has(>button:only-child){grid-template-columns:112px}
+.play{grid-template-columns:minmax(0,1fr) auto}
+#tray button{padding:3px 2px;font-size:13px;min-width:0}
+#tray svg,#tray.many svg{width:min(48px,100%)}
+}
+</style>
 <script>
 {
 const W=7,H=5,DX=[1,0,-1,0],DY=[0,1,0,-1],$=i=>document.getElementById(i),KEY='kairo-block-v2',OLD='kairo-block-v1';
@@ -285,6 +299,19 @@ const boot=d=>{const got=d?.v==2?d:d?.cells?conv(d):ls(KEY)||(o=>o?.cells?.lengt
 const hot=window.claude?.hot;hot?.snapshot?.(()=>A);
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
+</script>
+<script>
+/* 1画面に おさまるように、ばんの 大きさを のこりの 高さに あわせる */
+{const main=document.querySelector('main'),play=main.querySelector('.play');
+const fit=()=>{if(innerWidth<=640){play.style.maxWidth=play.style.minWidth='';return}
+ const cs=getComputedStyle(main),kids=[...main.children].filter(e=>e.tagName!='STYLE'&&e.offsetHeight);
+ let other=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(cs.rowGap||0)*(kids.length-1);
+ for(const e of kids){const s=getComputedStyle(e);other+=parseFloat(s.marginTop)+parseFloat(s.marginBottom);if(e!=play)other+=e.offsetHeight}
+ const t=document.getElementById('tray').offsetWidth,h=Math.max(200,innerHeight-other-12);
+ play.style.minWidth='0';play.style.maxWidth=Math.floor((h-20)*1.4+20+t+12)+'px'};
+const ro=new ResizeObserver(()=>requestAnimationFrame(fit));
+for(const e of [...main.children,document.getElementById('tray')])if(e!=play&&e.tagName!='STYLE')ro.observe(e);
+addEventListener('resize',fit);fit()}
 </script>
 </body>
 </html>
