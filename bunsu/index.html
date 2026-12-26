@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ぶんすう ピース</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="stylesheet" href="../kyotsu/shell.css">
+<style>:root{--bg:#c2502e;--dk:#8a3218}#board .it,#board .plate{cursor:pointer}
+#quiz{position:absolute;inset:auto 0 10px;display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;pointer-events:none}#quiz>*{pointer-events:auto}#quiz p{background:var(--ink);color:#fff;border-radius:18px;padding:10px 18px;margin:0;font-weight:800;font-size:20px}
+#quiz button{width:72px;height:80px;border-radius:18px;background:var(--sun);font-size:26px;line-height:1.15;box-shadow:0 4px 0 #c99a00}.fr{display:inline-block;text-align:center}.fr i{display:block;font-style:normal}.fr i+i{border-top:4px solid}
+@media(min-width:701px) and (orientation:landscape){.play{grid-template-columns:minmax(0,1fr) 220px}}@media(max-height:680px){#tray{grid-auto-rows:78px}}</style>
+</head>
+<body>
+<main>
+<div class="play"><div class="panel"><svg id="board" role="group" aria-label="おさら"></svg><div id="quiz" hidden></div></div><div class="panel" id="tray"></div></div>
+<div class="tools"><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
+</main>
+<script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script>
+{
+const RANKS=['はんぶんと 4つわけ','8つに わける','3つわけと 6つわけ','おなじ おおきさ','のこりは いくつ？',
+ 'どっちが ながい？','みんなで わける','1より おおきい','5つわけと 12わけ','ぶんすう マスター'];
+const COLOR={2:'#e2382b',3:'#f59a1b',4:'#ffc62b',5:'#1f9e6e',6:'#15a3a8',8:'#2b6fd6',10:'#7b4fc4',12:'#d6459a'},DARK={3:1,4:1};
+const name=d=>`${d}ぶんの1`;
+const tone=d=>st.blind?'#e8a33a':COLOR[d],ink=d=>st.blind||DARK[d]?'#22304a':'#fff';
+/* たてに かいた ぶんすう。まんなかが (x,y)、s は もじの おおきさ */
+const frac=([n,d],x,y,s,c='#22304a')=>d==1?`<text x="${x}" y="${y+s*.36}" text-anchor="middle" font-size="${s*1.3}" font-weight="800" fill="${c}">${n}</text>`:
+ `<g text-anchor="middle" font-size="${s}" font-weight="800" fill="${c}"><text x="${x}" y="${y-s*.16}">${n}</text><text x="${x}" y="${y+s*.98}">${d}</text><path d="M${x-s*.62} ${y}H${x+s*.62}" stroke="${c}" stroke-width="${s*.11}" stroke-linecap="round"/></g>`;
+const html=([n,d])=>`<span class="fr"><i>${n}</i><i>${d}</i></span>`;
+/* a から b まで（1まいを 1とする）の おうぎがた。うえから とけいまわり */
+const at=(q,r)=>[r*Math.sin(q*2*Math.PI),-r*Math.cos(q*2*Math.PI)].map(v=>v.toFixed(2)).join(' ');
+const wedge=(a,b,r)=>b-a>.999?`M0 ${-r}A${r} ${r} 0 1 1 0 ${r}A${r} ${r} 0 1 1 0 ${-r}z`:`M0 0L${at(a,r)}A${r} ${r} 0 ${b-a>.5?1:0} 1 ${at(b,r)}z`;
+const arc=(a,b,r)=>`M${at(a,r)}A${r} ${r} 0 ${b-a>.5?1:0} 1 ${at(b,r)}`;
+let st,m,on,sel,hist,guess,places;
+const plates=()=>st.plates||st.need.length,used=d=>on.flat().filter(q=>q==d).length,left=d=>st.tray[d]-used(d),kinds=()=>Object.keys(st.tray).map(Number).sort((a,b)=>a-b);
+const filled=i=>amount(basis(st,i))+amount(on[i]),guessing=()=>st.guess&&guess==null;
+const pieces=i=>{let a=0;return[...basis(st,i).map(d=>[d,-1]),...on[i].map((d,j)=>[d,j])].map(([d,j])=>{const q=[d,j,a,a+1/d];a=q[3];return q})};
+const tag=(d,j,i)=>j<0?'':`class="it" data-p="${i}" data-i="${j}"`;
+function pizza(i,r){const goal=st.need&&!st.dark?units(st.need[i])/ONE:0;
+ return`<circle r="${r+20}" fill="#fff" stroke="#d9cbb0" stroke-width="4"/><circle r="${r}" fill="#f4ead6"/>`+(goal?`<path d="${wedge(0,goal,r)}" fill="#f6d59a" stroke="#b9742f" stroke-width="4" stroke-dasharray="12 9"/>`:'')+
+ pieces(i).map(([d,j,a,b])=>{const mid=(a+b)/2,s=Math.min(r*.2,r*1.5/d+r*.035),R=d>6?r*.74:r*.6,[x,y]=at(mid,R).split(' ').map(Number);
+  return`<g ${tag(d,j,i)}><path d="${wedge(a,b,r)}" fill="${tone(d)}" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round"/><path d="${arc(a+.004,b-.004,r-5)}" fill="none" stroke="#8a4a1c" stroke-width="10" opacity=".75"/>${st.blind?'':frac([1,d],x,y-s*.1,s,ink(d))}${j<0?`<title>はじめから ある ピース</title>`:''}</g>`}).join('')}
+const BX=150,BW=800,BH=104;
+function tape(i){const goal=st.need&&!st.dark?units(st.need[i])/ONE:0;
+ return`<rect x="${BX}" width="${BW}" height="${BH}" rx="6" fill="#f4ead6" stroke="#d9cbb0" stroke-width="4"/>`+(goal?`<rect x="${BX}" width="${BW*goal}" height="${BH}" fill="#f6d59a" stroke="#b9742f" stroke-width="4" stroke-dasharray="12 9"/>`:'')+
+ pieces(i).map(([d,j,a,b])=>`<g ${tag(d,j,i)}><rect x="${BX+a*BW}" width="${(b-a)*BW}" height="${BH}" rx="6" fill="${tone(d)}" stroke="#fffaf0" stroke-width="4"/>${frac([1,d],BX+(a+b)/2*BW,48,34,ink(d))}</g>`).join('')}
+function draw(){const n=plates(),room=st.ask||st.guess?100:0;let s='';places=[];
+ if(st.bar){const H=n*150+90;$('board').setAttribute('viewBox',`0 0 1000 ${H+room}`);
+  s=`<rect x="${BX}" y="14" width="${BW}" height="30" rx="6" fill="#22304a"/><text x="${BX+BW/2}" y="37" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">1ぽんの テープ</text>`;
+  for(let i=0;i<n;i++){const y=74+i*150;places.push([500,y+BH/2]);s+=`<g class="plate" data-n="${i}" transform="translate(0 ${y})">${tape(i)}${frac(st.need[i],75,50,44)}</g>`}}
+ else{const r=[0,215,185,142][n],gap=[0,0,440,330][n],y=n==1?250:n==2?222:180,H=n==1?500:n==2?(st.free?450:530):460;$('board').setAttribute('viewBox',`0 0 1000 ${H+room}`);
+  for(let i=0;i<n;i++){const x=500+(i-(n-1)/2)*gap;places.push([x,y]);s+=`<g class="plate" data-n="${i}" transform="translate(${x} ${y})">${pizza(i,r)}</g>`;
+   if(st.need)s+=n==1?`<rect x="800" y="180" width="130" height="140" rx="24" fill="#ffe7b8"/>`+frac(st.need[0],865,246,54):frac(st.need[i],x,y+r+72,42)}
+  if(st.total)s+=`<text x="${st.mix?395:415}" y="492" text-anchor="middle" font-size="30" font-weight="800" fill="#22304a">あわせて</text>`+(st.mix?frac([st.mix[0],1],500,480,42)+frac(st.mix.slice(1),550,474,38):frac(st.total,520,474,38))}
+ $('board').innerHTML=s;
+ $('tray').innerHTML=kinds().map(d=>`<button data-t="${d}" aria-pressed="${d==sel}" ${left(d)>0&&!guessing()?'':'disabled'}><svg viewBox="-50 -50 100 100">${st.bar?`<rect x="-48" y="-22" width="96" height="44" rx="4" fill="#fff"/><rect x="-48" y="-22" width="${96/d}" height="44" rx="4" fill="${tone(d)}"/>`:`<circle r="47" fill="#fff"/><path d="${wedge(0,1/d,47)}" fill="${tone(d)}"/>`}${st.blind?'':frac([1,d],st.bar?20:-18,st.bar?0:8,st.bar?20:26)}</svg><span>あと ${left(d)}</span></button>`).join('');
+ $('undo').disabled=!hist.length;$('hint').hidden=m==App.FREE}
+function quiz(q,done){$('quiz').hidden=!q;if(!q)return;
+ $('quiz').innerHTML=`<p>${q.q}</p>`+q.o.map((f,i)=>`<button data-q="${i}" aria-label="${f[1]}ぶんの${f[0]}">${html(f)}</button>`).join('');
+ $('quiz').onclick=e=>{const b=e.target.closest('button');if(b)done(+b.dataset.q,b)}}
+function question(){App.say('ぴったり！','さいごの しつもんだよ。');quiz(st.ask,(i,b)=>{if(i==st.ask.a){quiz();App.clear()}else{b.disabled=true;App.say('もういちど かぞえて みよう','のせた ピースは、なんこ あるかな？')}})}
+const words=()=>{const c={};for(const d of on.flat())c[d]=(c[d]||0)+1;return Object.keys(c).map(d=>`${name(d)}が ${c[d]}こ`).join('、')};
+function check(){quiz();const n=on.flat().length;
+ if(st.free){const full=on.filter((_,i)=>filled(i)==ONE).length;App.say(full?`ぴったり ${full}まい！`:n?'いいね！':'すきな ピースを えらぼう',words()||'おさらを タッチすると、のるよ。');return}
+ const now=on.map((_,i)=>filled(i)),ok=st.total?now.reduce((a,b)=>a+b)==units(st.total):now.every((v,i)=>v==units(st.need[i]));
+ if(!ok){const over=st.total?now.reduce((a,b)=>a+b)>units(st.total):now.some((v,i)=>v>units(st.need[i]));
+  App.say(over?'ちょっと おおいよ':'まだ たりないよ',over?'ピースを タッチすると、もどせるよ。':st.blind?`ピースは ${n}こ。ちょうど ${st.n}こ つかうよ。`:words());return}
+ if(st.n&&n!=st.n){App.say('ぴったり！ でも…',`つかったのは ${n}こ。ちょうど ${st.n}こで できるかな？`);return}
+ if(st.ask){question();return}
+ App.clear();if(st.guess&&guess>=0)App.say(guess==st.guess.a?'よそう あたり！':'たしかめられたね！',st.l,true,true)}
+function change(f){hist.push(on.map(a=>[...a]));f();App.keep(on);if(left(sel)<1)sel=kinds().find(d=>left(d)>0)||sel;draw();check()}
+function put(d,i){if(guessing()){App.say('さきに よそう しよう','したの ボタンから えらんでね。');return}
+ if(left(d)<1){App.say('もう のこって いないよ','おさらの ピースを タッチすると、もどせるよ。');return}
+ if(filled(i)+size(d)>ONE){App.say('はみだしちゃう！','ちいさい ピースに するか、ピースを もどそう。');return}
+ change(()=>on[i].push(d))}
+function begin(){App.say(plates()>1?'ピースを えらんで、のせたい ところを タッチしよう':'ピースを タッチすると、のるよ','のせた ピースを タッチすると、もどるよ。ゆびで ひっぱっても おける。')}
+function go(i,w){m=i;st=STAGES[i];on=w?w.map(a=>[...a]):Array.from({length:plates()},()=>[]);hist=[];guess=w?-1:null;sel=kinds().find(d=>left(d)>0);quiz();draw();
+ if(guessing()){App.say('どうなると おもう？','まちがっても だいじょうぶ。');quiz(st.guess,q=>{guess=q;App.keep(on);quiz();draw();begin()})}
+ else if(on.flat().length)check();else begin()}
+const App=Shell({key:'bunsu-piece-v1',title:'ぶんすう ピース',ranks:RANKS,stages:STAGES,go});
+const near=e=>{const p=svgPoint($('board'),e);let b=0;places.forEach(([x,y],i)=>{if(Math.hypot(x-p.x,y-p.y)<Math.hypot(places[b][0]-p.x,places[b][1]-p.y))b=i});return b};
+$('board').addEventListener('click',e=>{const it=e.target.closest('.it');if(it){change(()=>{sel=on[it.dataset.p].splice(+it.dataset.i,1)[0]});return}
+ put(sel,near(e))});
+pickable($('tray'),b=>{sel=+b.dataset.t;if(plates()>1)for(const x of $('tray').children)x.setAttribute('aria-pressed',x==b);else put(sel,0)},
+ (b,e)=>{sel=+b.dataset.t;if(inside($('board'),e))put(sel,near(e))});
+const where=i=>plates()==1?'':st.bar?['うえの テープに ','したの テープに '][i]:`${['ひだり','まんなか','みぎ'][plates()==2&&i?2:i]}の おさらに `;
+$('hint').onclick=()=>{if(guessing()){App.say('どちらでも いいよ','よそうだから、おもった ほうを えらぼう。');return}
+ const s=solve(st,on);
+ if(s?.length){const[d,i]=s[0];if(st.blind){for(const x of $('tray').children)x.setAttribute('aria-pressed',x.dataset.t==d);sel=d;App.say('ヒント','きいろに ひかった ピースを つかって みよう。')}else App.say('ヒント',`${where(i)}「${name(d)}」を のせて みよう。`);return}
+ if(s){App.say('もう ぴったりだよ',st.ask?'しつもんに こたえよう。':'');return}
+ for(let i=0;i<on.length;i++)for(let j=on[i].length-1;j>=0;j--){const t=on.map(a=>[...a]);t[i].splice(j,1);if(solve(st,t)){App.say('ヒント',`${where(i).replace(/に $/,'の ')}${st.blind?`${j+1}ばんめの ピース`:`「${name(on[i][j])}」`}を 1つ もどして みよう。`);return}}
+ App.say('ヒント','「はじめから」を おして、おおきい ピースから ためして みよう。')};
+$('undo').onclick=()=>{on=hist.pop();App.keep(on);draw();check()};$('clear').onclick=App.reset;
+App.start();
+}
+</script>
+</body>
+</html>
