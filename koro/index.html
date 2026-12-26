@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ころころ そうち</title>
-<meta name="claude:search" content="小学生向けの、玉ころがし装置づくりあそび。坂、トランポリン、ドミノ、せんぷうき、シーソーを置いてスタートを押すと、玉がころがってカップを目指す。4ランク12ステージとバッジ、2人ぶんの記録、自由に作るモードつき。黄色い木のおもちゃのような見た目の、連鎖反応マシンの物理パズル、STEAM教材。">
+<meta name="claude:search" content="小学生向けの、玉ころがし装置づくりあそび。坂、トランポリン、ドミノ、せんぷうき、シーソーを置いてスタートを押すと、玉がころがってカップを目指す。17ランク51ステージとバッジ、ほしあつめ、ワープ、2人ぶんの記録、自由に作るモードつき。黄色い木のおもちゃのような見た目の、連鎖反応マシンの物理パズル、STEAM教材。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <style>
@@ -40,6 +40,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.1;margin:0;font-weight:800;fle
 #tray svg{width:78px;height:36px;pointer-events:none}
 #tray b{color:var(--teal)}
 @media(max-width:640px){.play{grid-template-columns:minmax(0,1fr);max-width:none;min-width:0;gap:16px}#tray{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}#tray svg{width:100%}#tray button{font-size:13px}}
+.hint{animation:hi .8s ease-in-out infinite}@keyframes hi{50%{opacity:.2}}.got path{transform:scale(1.7);opacity:0;transition:transform .35s,opacity .35s}
 .wind{stroke-dasharray:26 34;animation:w .5s linear infinite}@keyframes w{to{stroke-dashoffset:-60}}
 #say{border-radius:18px;padding:10px 18px;background:var(--wall);min-height:74px;display:grid;align-content:center;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;margin-top:6px}
 #say b{font-size:20px;line-height:1.3;font-weight:800}#say b,#say span{grid-column:1}
@@ -51,7 +52,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.1;margin:0;font-weight:800;fle
 </style>
 <div class="play"><svg id="board" viewBox="0 0 1000 640" role="application" aria-label="そうちを つくる かべ"></svg><div id="tray" role="group" aria-label="ぶひん"></div></div>
 <div id="say" role="status"><b></b><span></span><button id="next" hidden>つぎへ</button></div>
-<div class="tools"><button id="run">スタート</button><button id="left">ひだりに まわす</button><button id="right">みぎに まわす</button><button id="del">けす</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
+<div class="tools"><button id="run">スタート</button><button id="hint">ヒント</button><button id="left">ひだりに まわす</button><button id="right">みぎに まわす</button><button id="del">けす</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
 <style>
 dialog{border:0;padding:0;margin:auto;width:min(680px,calc(100% - 24px));max-height:calc(100% - 24px);border-radius:24px;background:var(--wall);color:var(--ink);overflow:auto}
@@ -67,7 +68,7 @@ h2{margin:0;font-size:26px;line-height:1.2;font-weight:800}
 @media(max-width:560px){.rank{grid-template-columns:52px minmax(0,1fr)}.rank>svg{width:52px}.rank div{grid-column:1/3}}
 #ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:9;display:none;overflow:visible}
 </style>
-<dialog id="map" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="15">じゆうに つくる</button></div></dialog>
+<dialog id="map" aria-label="ステージを えらぶ"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="51">じゆうに つくる</button></div></dialog>
 <dialog id="up" aria-label="ランククリア"><div id="medal"></div><h2 id="uph"></h2><p id="upp"></p><button class="x" id="upok">つぎへ すすむ</button></dialog>
 <style>
 /* 高さの 小さい 画面(よこ向きの iPad、ノートPC)では つめて ならべる */
@@ -84,14 +85,17 @@ h1{font-size:clamp(22px,3vw,30px)}
 }
 </style>
 <script src="matter.min.js"></script>
+<script src="more.js"></script>
 <script src="sim.js"></script>
 <script>
 {
-const {ST,SIZE,CUP,FLOOR,FAN,ROPE,stand,build}=Koro,$=i=>document.getElementById(i),KEY='koro-souchi-v1',FREE=15;
+const {ST,SIZE,CUP,FLOOR,FAN,ROPE,HOLE,stand,build}=Koro,$=i=>document.getElementById(i),KEY='koro-souchi-v1',FREE=ST.length-1;
 const NAMES={ramp:'さか',tramp:'トランポリン',domino:'ドミノ',fan:'せんぷうき',saw:'シーソー',cat:'とうせきき',pend:'ふりこ'};
-const RANKS=[['さか みならい','ころがす むきと いきおい','#d9772b'],['ジャンプ めいじん','はねる むきを よそうする','#d6455d'],['ドミノ はかせ','ちからを つぎへ つたえる','#0e7f86'],['はつめい マスター','かぜと、くみあわせ','#7b5bb0'],['ゆれと とばし はかせ','ふりこと とうせきき','#3b7a3b']];
+const RANKS=[['さか みならい','ころがす むきと いきおい','#d9772b'],['ジャンプ めいじん','はねる むきを よそうする','#d6455d'],['ドミノ はかせ','ちからを つぎへ つたえる','#0e7f86'],['はつめい マスター','かぜと、くみあわせ','#7b5bb0'],['ゆれと とばし はかせ','ふりこと とうせきき','#3b7a3b'],
+ ['ほし あつめ','とおる みちを きめる','#c98d00'],['ワープ たんけんたい','いりぐちと でぐち','#2b6fd6'],['かぜ つかい','みえない ちから','#7b5bb0'],['そらの ジャンパー','つづけて はねる','#d6455d'],['ドミノ リレー','きいろい たまを はこぶ','#0e7f86'],['とばし めいじん','ねらった ばしょへ','#3b7a3b'],
+ ['ふりこ めいじん','ちょうどいい つよさ','#2f6fd0'],['ながい みち','4つの ぶひんを つなぐ','#d9772b'],['ワープ はつめいか','まえと あとで かんがえる','#1587d6'],['ドミノ だい さくせん','ながい リレー','#0b5f65'],['てんさい はつめいか','5つの ぶひんを つなぐ','#a81f14'],['でんせつの ころころ はかせ','ぜんぶ つかう','#2b2320']];
 const fresh=()=>({m:0,done:[],boards:{}});
-let A={v:2,p:0,players:[fresh(),fresh()]},P=A.players[0],parts=[],sel=-1,hist=[],drag=null,sim=null,raf=0,trail=[],over=false;
+let A={v:3,p:0,players:[fresh(),fresh()]},P=A.players[0],parts=[],sel=-1,hist=[],drag=null,sim=null,raf=0,trail=[],over=false,hint=null;
 const free=i=>i==FREE||i==0||P.done.includes(i)||P.done.includes(i-1),rankOf=i=>i/3|0,has=r=>[0,1,2].every(k=>P.done.includes(r*3+k));
 const save=()=>{P.boards[P.m]=parts;try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
 const left=k=>ST[P.m].p[k]-parts.filter(p=>p.k==k).length;
@@ -106,13 +110,16 @@ const ART={
  cat:'<circle r="30" fill="#3b7a3b" stroke="#1f4a1f" stroke-width="5"/><circle r="16" fill="#ffc62b"/><path d="M-10 0H22M12 -11L24 0L12 11" fill="none" stroke="#2b2320" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',
  pend:'<path d="M0 0V150" stroke="#2b2320" stroke-width="5"/><circle cy="150" r="22" fill="#2f6fd0" stroke="#173f80" stroke-width="4"/><circle cx="-7" cy="143" r="6" fill="#fff" opacity=".7"/><rect x="-16" y="-9" width="32" height="18" rx="7" fill="#6d6259"/><circle r="5" fill="#2b2320"/>'};
 const BALL=c=>`<circle r="16" fill="${c[0]}"/><path d="M-16 0A16 16 0 0 0 16 0A20 20 0 0 1 -16 0" fill="${c[1]}"/><circle cx="-5" cy="-6" r="4.5" fill="#fff" opacity=".85"/>`,RED=['#e2382b','#a81f14'],YEL=['#f5b400','#b98000'];
+const STAR='M0 -26L8 -9L26 -7L12 5L17 24L0 14L-17 24L-12 5L-26 -7L-8 -9z';
 const tf=(x,y,a)=>`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)})`;
 const medal=(i,on)=>`<svg viewBox="0 0 100 100" role="img" aria-label="${on?'バッジ':'まだ もらっていない バッジ'}">${on?`<path d="M30 55L20 96L36 88L46 98L50 62zM70 55L80 96L64 88L54 98L50 62z" fill="#e2382b"/><circle cx="50" cy="42" r="38" fill="${RANKS[i][2]}"/><circle cx="50" cy="42" r="29" fill="#ffc62b"/><g transform="translate(50 42) scale(1.1)">${BALL(RED)}</g>`:'<circle cx="50" cy="46" r="36" fill="none" stroke="#cdb888" stroke-width="5" stroke-dasharray="9 8"/>'}</svg>`;
 
 function scene(){const st=ST[P.m];let s='<defs><pattern id="peg" width="50" height="50" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="3" fill="#ecdfc4"/></pattern><clipPath id="cl"><rect width="1000" height="640" rx="26"/></clipPath></defs><g clip-path="url(#cl)"><rect width="1000" height="640" fill="url(#peg)"/>';
  s+=`<rect y="${FLOOR}" width="1000" height="40" fill="#b9742f"/><rect y="${FLOOR}" width="1000" height="8" fill="#e0a25a"/>`;
  for(const[x,y,w,h,a=0]of st.f)s+=`<g transform="${tf(x,y,a)}"><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="5" fill="#6d6259"/><rect x="${-w/2}" y="${-h/2}" width="${w}" height="${Math.min(6,h/3)}" rx="3" fill="#a3978b"/></g>`;
- if(!sim&&trail.length>1)s+=`<path d="M${trail.map(p=>p.join(' ')).join('L')}" fill="none" stroke="#e2382b" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" opacity=".55"/>`;
+ if(st.warp){const[a,b,c,d]=st.warp;s+=[[a,b,'#2b6fd6','#bcd7ff'],[c,d,'#e07a00','#ffd9a8']].map(([x,y,q,w],i)=>`<g transform="translate(${x} ${y})"><circle r="${HOLE}" fill="${w}" stroke="${q}" stroke-width="7"/><circle r="16" fill="none" stroke="${q}" stroke-width="5" stroke-dasharray="16 9"/><path d="${i?'M0 4V-10M-7 -4L0 -11L7 -4':'M0 -9V5M-7 -1L0 6L7 -1'}" transform="translate(0 2)" fill="none" stroke="${q}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`).join('')}
+ (st.star||[]).forEach(([x,y],i)=>s+=`<g id="star${i}" transform="translate(${x} ${y})"><path d="${STAR}" fill="#ffd23f" stroke="#b98000" stroke-width="4" stroke-linejoin="round"/></g>`);
+ if(!sim&&trail.length>1)s+=`<path d="M${trail.map((p,i)=>(i?Math.hypot(p[0]-trail[i-1][0],p[1]-trail[i-1][1])>140?'M':'L':'')+p.join(' ')).join('')}" fill="none" stroke="#e2382b" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 14" opacity=".55"/>`;
  parts.forEach((p,i)=>{if(p.k=='fan'){const c=[20,-20,0];s+=`<g transform="${tf(p.x,p.y,p.a)}" stroke="#7b5bb0" stroke-width="5" stroke-linecap="round" opacity="${sim?.65:.3}">${c.map((y,j)=>`<path class="${sim?'wind':''}" d="M${46+j*8} ${y}H${FAN-90+j*20}" ${sim?'':'stroke-dasharray="26 34"'}/>`).join('')}</g>`}
   if(p.k=='saw')s+=`<path d="M${p.x} ${p.y}l-26 48h52z" fill="#2b2320"/>`});
  parts.forEach((p,i)=>{if(drag?.i===i&&drag.out)return;s+=`<g id="b${i}" transform="${tf(p.x,p.y,p.a)}">${i==sel&&!sim?`<rect x="${-SIZE[p.k][0]/2-9}" y="${-SIZE[p.k][1]/2-9}" width="${SIZE[p.k][0]+18}" height="${SIZE[p.k][1]+18}" rx="14" fill="none" stroke="#1587d6" stroke-width="5" stroke-dasharray="10 7"/>`:''}${ART[p.k]}</g>`});
@@ -121,6 +128,7 @@ function scene(){const st=ST[P.m];let s='<defs><pattern id="peg" width="50" heig
  s+=`<g id="ball" transform="${tf(bx,by,0)}">${BALL(RED)}</g>`;if(st.ball2)s+=`<g id="ball2" transform="${tf(...st.ball2,0)}">${BALL(YEL)}</g>`;
  if(st.cup){const[x,y]=st.cup,w=CUP.w/2,h=CUP.h;s+=`<path d="M${x-w-5} ${y-h}h10v${h-8}h${CUP.w-10}v${8-h}h10v${h}h${-CUP.w-10}z" fill="#0e7f86"/><path d="M${x-w+5} ${y-h+14}h${CUP.w-10}v${h-22}h${10-CUP.w}z" fill="#0e7f86" opacity=".22"/><path d="M${x} ${y-h-52}v28m-12 -11l12 12l12 -12" fill="none" stroke="${st.ball2?'#c98d00':'#e2382b'}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`}
  if(st.bell){const[x,y]=st.bell;s+=`<g id="bell"><path d="M${x} ${y-120}V${y-20}" stroke="#2b2320" stroke-width="4"/><path d="M${x-24} ${y+14}Q${x-16} ${y+6} ${x-16} ${y-8}A16 16 0 0 1 ${x+16} ${y-8}Q${x+16} ${y+6} ${x+24} ${y+14}z" fill="#f5b400" stroke="#8a5f00" stroke-width="3"/><circle cx="${x}" cy="${y+18}" r="6" fill="#8a5f00"/></g>`}
+ if(hint&&!sim)s+=`<g class="hint" pointer-events="none" transform="${tf(hint[1],hint[2],hint[3])}"><rect x="${-SIZE[hint[0]][0]/2-8}" y="${-SIZE[hint[0]][1]/2-8}" width="${SIZE[hint[0]][0]+16}" height="${SIZE[hint[0]][1]+16}" rx="12" fill="none" stroke="#1587d6" stroke-width="6"/>${ART[hint[0]]}</g>`;
  $('board').innerHTML=s+'</g>'}
 const knob=p=>{if(p.k=='pend'){const r=p.a*Math.PI/180;return[p.x-Math.sin(r)*ROPE,p.y+Math.cos(r)*ROPE]}const d=SIZE[p.k][0]/2+48,r=p.a*Math.PI/180,o=x=>x<26||x>974;let x=p.x+Math.cos(r)*d,y=p.y+Math.sin(r)*d;if(o(x)||y<26||y>614){x=p.x-Math.cos(r)*d;y=p.y-Math.sin(r)*d}return[x,y]};
 
@@ -131,27 +139,28 @@ function ui(){const m=P.m,k=rankOf(m),st=ST[m],btn=i=>`<button data-m="${i}" cla
  $('ranks').innerHTML=RANKS.map((r,i)=>`<section class="rank">${medal(i,has(i))}<span><b>ランク${i+1}　${r[0]}</b><small>${r[1]}</small></span><div>${[0,1,2].map(j=>btn(i*3+j)).join('')}</div></section>`).join('');
  const box={ramp:'-115 -34 230 68',tramp:'-75 -44 150 88',domino:'-75 -46 150 92',fan:'-60 -38 120 76',saw:'-125 -37 250 74',cat:'-70 -36 140 72',pend:'-190 -10 380 188'};
  $('tray').innerHTML=Object.keys(st.p).map(t=>`<button data-k="${t}" ${left(t)>0&&!sim?'':'disabled'}><svg viewBox="${box[t]}" aria-hidden="true">${ART[t]}</svg><span>${NAMES[t]}</span><b>あと ${left(t)}</b></button>`).join('');
- const p=parts[sel],no=!!sim||!p;$('left').disabled=$('right').disabled=no||p.k=='domino';$('del').disabled=no;$('undo').disabled=!!sim||!hist.length;$('clear').disabled=!!sim||!parts.length;
+ const p=parts[sel],no=!!sim||!p;$('left').disabled=$('right').disabled=no||p.k=='domino';$('del').disabled=no;$('hint').hidden=m==FREE;$('hint').disabled=!!sim;$('undo').disabled=!!sim||!hist.length;$('clear').disabled=!!sim||!parts.length;
  $('run').textContent=sim?'とめる':'スタート'}
 const draw=()=>{scene();ui()};
 function speak(c,t,d,n=false){$('say').className=c;$('say').children[0].textContent=t;$('say').children[1].textContent=d;$('next').hidden=!n}
 const intro=()=>speak('','ぶひんを おいて、スタート！','ぶひんは ゆびで はこべるよ。あおい まるを うごかすと、かたむきが かわるよ。');
-function change(f){hist.push(JSON.stringify(parts));if(hist.length>60)hist.shift();f();save();draw()}
-function go(m){stop();P.m=m;parts=P.boards[m]||[];sel=-1;hist=[];trail=[];draw();P.done.includes(m)?speak('on',`ステージ${m+1} クリアずみ`,ST[m].l,true):intro();save()}
+function change(f){hint=null;hist.push(JSON.stringify(parts));if(hist.length>60)hist.shift();f();save();draw()}
+function go(m){stop();hint=null;P.m=m;parts=P.boards[m]||[];sel=-1;hist=[];trail=[];draw();P.done.includes(m)?speak('on',`ステージ${m+1} クリアずみ`,ST[m].l,true):intro();save()}
 
 /* うごかす */
 function stop(){cancelAnimationFrame(raf);sim=null;over=false}
 function start(){if(sim){stop();draw();intro();return}
- sel=-1;sim=build(ST[P.m],parts);trail=[];over=false;draw();speak('','ころころ…','たまの うごきを よく みてね。');
+ sel=-1;hint=null;sim=build(ST[P.m],parts);trail=[];over=false;draw();speak('','ころころ…','たまの うごきを よく みてね。');
  let last=performance.now(),acc=0;const s=sim,put=(id,b)=>$(id)?.setAttribute('transform',tf(b.position.x,b.position.y,b.angle*180/Math.PI));
- const fr=t=>{if(sim!=s)return;acc+=Math.min(60,t-last);last=t;let r='';while(acc>=1000/60&&!over){acc-=1000/60;r=s.step();if(s.n%4==0&&trail.length<330)trail.push([s.ball.position.x|0,s.ball.position.y|0]);if(r)over=true}
-  put('ball',s.ball);if(s.ball2)put('ball2',s.ball2);s.bodies.forEach((b,i)=>put('b'+i,b));
+ const fr=t=>{if(sim!=s)return;acc+=Math.min(60,t-last);last=t;let r='';while(acc>=1000/60&&!over){acc-=1000/60;r=s.step();if(s.n%4==0&&trail.length<330){const b=ST[P.m].star&&s.ball2||s.ball;trail.push([b.position.x|0,b.position.y|0])};if(r)over=true}
+  put('ball',s.ball);if(s.ball2)put('ball2',s.ball2);s.bodies.forEach((b,i)=>put('b'+i,b));s.got.forEach((g,i)=>{if(g)$('star'+i)?.classList.add('got')});
   if(over)return end(r,s);raf=requestAnimationFrame(fr)};raf=requestAnimationFrame(fr)}
 function end(r,s){const m=P.m,st=ST[m];
  if(r=='win'){const first=m<FREE&&!P.done.includes(m);if(first)P.done.push(m);save();ui();$('run').textContent='もういちど';
   speak('on',m<FREE?`ステージ${m+1} クリア！`:'せいこう！',st.l,m<FREE);if(first&&has(rankOf(m)))rankUp(rankOf(m));return}
- stop();draw();const g=s.ball2||s.ball,x=g.position.x;let t='あかい てんてんは、たまが とおった みちだよ。';
+ stop();draw();const g=s.ball2||s.ball,x=g.position.x;let t='あかい てんてんは、たまが とおった みちだよ。';const rest=s.got.filter(g=>!g).length;
  if(st.ball2&&Math.abs(x-st.ball2[0])<20)t=s.bodies.some(b=>Math.abs(b.angle)>.6&&!b.isStatic)?'きいろい たまに とどいていないよ。さいごの ドミノを、たまの すぐ そばに おいてみよう。':'まだ ドミノが たおれていないよ。さいしょの ドミノを、あなの てまえに おいてみよう。';
+ else if(rest&&st.cup&&Math.abs(x-st.cup[0])<CUP.w/2&&Math.abs(g.position.y-st.cup[1])<CUP.h)t=`カップに はいった！ でも、ほしが あと ${rest}つ のこっているよ。`;
  else if(st.bell)t='ドミノの あいだが ひろすぎないかな？ あなの てまえにも 1こ おいてみよう。';
  else if(st.cup){const d=x-st.cup[0];t=Math.abs(d)<150?'おしい！ あと すこしだけ うごかしてみよう。'+t:(d>0?'みぎへ いきすぎたみたい。':'ひだりに それたみたい。')+t}
  speak('','もう いっかい ためそう',t)}
@@ -186,15 +195,21 @@ const turn=n=>change(()=>{const p=parts[sel];p.a+=n;if(p.a>180)p.a-=360;if(p.a<=
 $('left').onclick=()=>turn(-5);$('right').onclick=()=>turn(5);
 $('del').onclick=()=>change(()=>{parts.splice(sel,1);sel=-1});
 $('undo').onclick=()=>{parts=JSON.parse(hist.pop());sel=-1;save();draw()};
+/* ヒント：こたえの 1つから、まだ おけていない ぶひんを 1つだけ 見せる */
+$('hint').onclick=()=>{if(over){stop()}const rest=[...parts];hint=null;
+ for(const q of ST[P.m].sol){const i=rest.findIndex(p=>p.k==q[0]&&Math.hypot(p.x-q[1],p.y-q[2])<=(p.k=='domino'?12:18)&&Math.abs(((p.a-q[3])%360+540)%360-180)<=7);if(i>=0)rest.splice(i,1);else hint??=q}
+ sel=-1;draw();speak('','ヒント',hint?`ひかっている ところに「${NAMES[hint[0]]}」を、おなじ むきで おいてみよう。${left(hint[0])>0?'':'おいてある ものを うごかしてね。'}`:'ぶひんは いい ばしょに あるよ。スタートして、すこしずつ なおしてみよう。')};
 $('clear').onclick=()=>change(()=>{parts=[];sel=-1;trail=[]});
 $('run').onclick=()=>{if(over){stop();draw()}start()};
 const pick=e=>{const b=e.target.closest('[data-m]');if(b){$('map').close();go(+b.dataset.m)}};
 $('dots').addEventListener('click',pick);$('map').addEventListener('click',pick);
-$('open').onclick=()=>$('map').showModal();$('shut').onclick=()=>$('map').close();$('next').onclick=$('upok').onclick=next;
+$('open').onclick=()=>{$('map').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('map').close();$('next').onclick=$('upok').onclick=next;
 $('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){save();A.p=+b.dataset.p;P=A.players[A.p];go(P.m)}});
 document.body.insertAdjacentHTML('beforeend','<svg id="ghost"></svg>');
 const boot=d=>{let g=d?.players?d:null;if(!g)try{g=JSON.parse(localStorage.getItem(KEY))}catch{}if(g?.players?.length==2)A=g;
- if(!(A.v>=2)){for(const q of A.players){if(q.boards[12]){q.boards[15]=q.boards[12];delete q.boards[12]}if(q.m==12)q.m=15}A.v=2}P=A.players[A.p];go(P.m)};
+ if(!(A.v>=2)){for(const q of A.players){if(q.boards[12]){q.boards[15]=q.boards[12];delete q.boards[12]}if(q.m==12)q.m=15}A.v=2}
+ /* v3：ステージが 51に ふえて、「じゆうに つくる」が 15ばんから うしろへ うごいた */
+ if(A.v<3){for(const q of A.players){if(q.boards[15]){q.boards[FREE]=q.boards[15];delete q.boards[15]}if(q.m==15)q.m=FREE}A.v=3}P=A.players[A.p];go(P.m)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>A);hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script>
