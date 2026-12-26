@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>じしゃくの ふしぎ</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<link rel="stylesheet" href="../kyotsu/shell.css">
+<style>:root{--bg:#a83256;--dk:#731c38}#board [data-i],#board [data-m],#board [data-c]{cursor:pointer}</style>
+</head>
+<body>
+<main>
+<div class="play wide"><div class="panel"><svg id="board" role="group" aria-label="じしゃくの じっけん"></svg></div><div class="panel" id="tray"></div></div>
+<div class="tools"><button class="main" id="run">ためす</button><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
+</main>
+<script src="../kyotsu/shell.js"></script><script src="../kyotsu/mono.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script>
+{
+const RANKS=['くっつくのは どれ？','NとSの でんしゃ','てつの たま','ほういじしん','くるっと レバー','ひっぱる・おしのける','ひっかけ よそう','ほしを あつめる','かくれた じしゃく','じしゃく はかせ'];
+const INK='#22304a',N='#e2382b',S='#2b6fd6',J=JISHAKU;
+let st,m,v,hist,wet=false,busy=false,timer=0;
+const txt=(x,y,s,t,f=INK)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${s}" font-weight="800" fill="${f}">${t}</text>`;
+const star=(r,f)=>`<path transform="scale(${r/26})" d="M0 -26L8 -9L26 -7L12 5L17 24L0 14L-17 24L-12 5L-26 -7L-8 -9z" fill="${f}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+/* 0,0 が まんなか。N が みぎを むいた ぼうじしゃく */
+const bar=(w,h)=>`<rect x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" rx="7" fill="${S}"/><path d="M0 ${-h/2}H${w/2-7}a7 7 0 0 1 7 7V${h/2-7}a7 7 0 0 1 -7 7H0z" fill="${N}"/>`;
+function anim(ms,f,done){busy=true;ui();const t0=performance.now();const g=now=>{const t=CALM?1:Math.min(1,(now-t0)/ms);f(t);if(t<1)timer=requestAnimationFrame(g);else{busy=false;done();ui()}};timer=requestAnimationFrame(g)}
+const fe=k=>!!MONO[k].fe,cols=()=>{const n=st.it.length,w=Math.min(156,930/n);return st.it.map((_,i)=>500+(i-(n-1)/2)*w)};
+const cars=()=>{const n=v.length,w=Math.min(170,(900-(n-1)*46)/n);return{w,x:g=>{const a=[0];for(let i=1;i<n;i++)a.push(a[i-1]+w+g[i-1]);const o=500-a[n-1]/2;return a.map(q=>q+o)}}};
+const ops=()=>st.lever||[...v].map((_,i)=>[i]).filter(o=>!st.lock?.includes(o[0]));
+const flip=(s,o)=>[...s].map((c,i)=>o.includes(i)?1-c:c).join('');
+const left=()=>st.star?st.star.length-[0,1,2].filter(i=>v.got>>i&1).length:0;
+const M={
+/* よそう：てつは じしゃくに くっつく */
+y:{init:()=>({}),run:'じしゃくを ちかづける',box:'0 0 1000 560',ready:()=>st.it.every(k=>v[k]),wait:['ものを タッチして、よそうを きめよう','タッチするたびに「くっつく」「つかない」が かわるよ。'],
+ draw(){const X=cols(),L=X[0]-70,W=X[X.length-1]-L+140;return`<g id="mg" transform="translate(0 ${wet?0:-40})"><rect x="${L}" y="40" width="${W/2}" height="62" fill="${S}"/><rect x="${L+W/2}" y="40" width="${W/2}" height="62" fill="${N}"/>${txt(L+W/4,85,40,'S','#fff')}${txt(L+W*3/4,85,40,'N','#fff')}</g><rect x="40" y="392" width="920" height="16" rx="8" fill="#b9742f"/>`+st.it.map((k,i)=>{const a=v[k],t=a=='o'?'くっつく':a?'つかない':'？';return`<g data-i="${i}"><rect x="${X[i]-68}" y="120" width="136" height="400" fill="#fff" fill-opacity=".01"/><g id="i${i}" transform="translate(${X[i]} 350)">${MONO[k].a}</g>${txt(X[i],440,MONO[k].n.length>6?17:20,MONO[k].n)}<rect x="${X[i]-64}" y="456" width="128" height="54" rx="27" fill="${a=='o'?'#ffd23f':a?INK:'#fff'}" stroke="${INK}" stroke-width="3" ${a?'':'stroke-dasharray="7 6"'}/>${txt(X[i],491,23,t,a=='x'?'#fff':INK)}</g>`}).join('')},
+ tap(i){const k=st.it[i];change(()=>v[k]=v[k]=='o'?'x':'o')},
+ go(){const X=cols();anim(1300,t=>{$('mg').setAttribute('transform',`translate(0 ${-40+40*Math.min(1,t*2)})`);const u=Math.max(0,t*2-1)**2;st.it.forEach((k,i)=>fe(k)&&$('i'+i).setAttribute('transform',`translate(${X[i]} ${350-210*u})`))},()=>{wet=true;const bad=st.it.filter(k=>(v[k]=='o')!=fe(k));if(!bad.length)return App.clear();
+  App.say(`${bad.length}つ、よそうと ちがったよ`,`${bad.map(k=>MONO[k].n).join('、')} は どうなった？ よそうを なおして、もういちど。`)})},
+ hint(){const k=st.it.find(k=>(v[k]=='o')!=fe(k)||!v[k]);return k&&`${MONO[k].n}は、${fe(k)?'てつで できて いるよ。':'てつでは ないよ。'}`}},
+/* でんしゃ：NとSは くっつき、おなじ きょくは はなれる */
+t:{init:()=>st.s,run:'つなげて みる',box:'0 0 1000 560',ready:()=>1,wait:['',''],
+ draw(){const{w,x}=cars(),X=x(Array(v.length-1).fill(46)),fs=Math.min(40,w*.28);let s='<path d="M20 318H980" stroke="#8b979b" stroke-width="9"/>';
+  X.forEach((c,i)=>{const L=v[i]=='0'?'S':'N',R=L=='S'?'N':'S',lk=st.lock?.includes(i);
+   s+=`<g ${st.lever?'':`data-i="${i}"`} id="c${i}" transform="translate(${c} 0)"><rect x="${-w/2}" y="190" width="${w/2}" height="100" rx="12" fill="${L=='N'?N:S}"/><rect y="190" width="${w/2}" height="100" rx="12" fill="${R=='N'?N:S}"/><rect x="-14" y="190" width="14" height="100" fill="${L=='N'?N:S}"/><rect y="190" width="14" height="100" fill="${R=='N'?N:S}"/>${txt(-w/4,254,fs,L,'#fff')}${txt(w/4,254,fs,R,'#fff')}<circle cx="${-w/4}" cy="298" r="16" fill="${INK}"/><circle cx="${w/4}" cy="298" r="16" fill="${INK}"/>${lk?`<g transform="translate(0 176)"><path d="M-10 -8V-18a10 10 0 0 1 20 0V-8" fill="none" stroke="${INK}" stroke-width="6"/><rect x="-17" y="-10" width="34" height="26" rx="6" fill="#ffb02e"/></g>`:''}</g>`});
+  [...st.goal].forEach((g,i)=>{const c=(X[i]+X[i+1])/2,o=g=='o';s+=`<g transform="translate(${c} 104)"><rect x="-48" y="-36" width="96" height="60" rx="16" fill="${o?'#ffd23f':'#e3e9ef'}"/>${o?`<path d="M-30 -14H-5M30 -14H5M-13 -22L-4 -14L-13 -6M13 -22L4 -14L13 -6"`:`<path d="M-30 -14H-7M30 -14H7M-22 -22L-31 -14L-22 -6M22 -22L31 -14L22 -6"`} fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>${txt(0,17,17,o?'くっつく':'はなれる')}<path d="M0 28V64" stroke="${INK}" stroke-width="4" stroke-dasharray="6 5"/></g>`});
+  if(st.lever){const n=st.lever.length,q=Math.min(190,940/n);st.lever.forEach((o,i)=>{const c=500+(i-(n-1)/2)*q;s+=`<g data-i="${i}"><rect x="${c-q/2+6}" y="384" width="${q-12}" height="140" rx="18" fill="#f0e8d6" stroke="${INK}" stroke-width="3"/>${txt(c,418,22,'レバー'+(i+1))}${[...v].map((_,j)=>`<rect x="${c+(j-(v.length-1)/2)*Math.min(17,(q-26)/v.length)-6}" y="436" width="12" height="22" rx="3" fill="${o.includes(j)?'#7b4fc4':'#d3cbbb'}"/>`).join('')}${txt(c,498,19,o.map(j=>j+1).join('・'),'#5a35a0')}</g>`});X.forEach((c,i)=>s+=txt(c,356,24,i+1,'#5a35a0'))}
+  return s},
+ tap(i){if(st.lock?.includes(i))return App.say('カギが かかって いるよ','ほかの 車りょうを まわそう。');change(()=>v=flip(v,st.lever?st.lever[i]:[i]))},
+ go(){const j=J.joints(v),{x}=cars(),A=x(Array(v.length-1).fill(46)),B=x([...j].map(c=>c=='o'?3:74));anim(700,t=>A.forEach((a,i)=>$('c'+i).setAttribute('transform',`translate(${a+(B[i]-a)*t*t} 0)`)),()=>{wet=true;if(j==st.goal)return App.clear();
+  const i=[...j].findIndex((c,i)=>c!=st.goal[i]);App.say(`${i+1}りょうめと ${i+2}りょうめが ${j[i]=='o'?'くっついちゃった':'はなれちゃった'}`,`むかいあって いるのは ${v[i]=='0'?'N':'S'} と ${v[i+1]=='0'?'S':'N'}。`)})},
+ hint(){const o=ops();let best=null;for(let b=0;b<1<<o.length;b++){const L=o.filter((_,i)=>b>>i&1);if((!best||L.length<best.length)&&J.joints(L.reduce(flip,v))==st.goal)best=L}
+  return best.length&&(st.lever?`「レバー${st.lever.indexOf(best[0])+1}」を ひいて みよう。`:`${best[0][0]+1}りょうめを まわして みよう。`)}},
+/* たまを すべらせる */
+s:{init:()=>({x:st.ball[0],y:st.ball[1],got:0,n:0}),get box(){return`-150 -130 ${st.w*100+300} ${st.rows*100+260}`},wait:['じしゃくを タッチすると、たまが うごくよ','たまは かべに あたるまで とまらない。'],
+ draw(){const W=st.w*100,H=st.rows*100;let s=`<rect x="-10" y="-10" width="${W+20}" height="${H+20}" rx="16" fill="#8fa6bd"/>`;for(let y=0;y<st.rows;y++)for(let x=0;x<st.w;x++)s+=st.wall.includes(x+','+y)?`<rect x="${x*100+2}" y="${y*100+2}" width="96" height="96" rx="12" fill="#b9742f"/><path d="M${x*100+14} ${y*100+34}H${x*100+86}M${x*100+14} ${y*100+66}H${x*100+86}" stroke="#7a4a1a" stroke-width="5"/>`:`<rect x="${x*100+2}" y="${y*100+2}" width="96" height="96" rx="12" fill="#e6f3fb"/>`;
+  s+=`<g transform="translate(${st.goal[0]*100+50} ${st.goal[1]*100+50})"><circle r="38" fill="${left()?'#9aa7b4':'#1f9e6e'}"/><circle r="27" fill="${INK}"/>${txt(0,7,20,left()?'まだ':'ゴール','#fff')}</g>`;
+  (st.star||[]).forEach(([x,y],i)=>{if(!(v.got>>i&1))s+=`<g id="s${i}" transform="translate(${x*100+50} ${y*100+50})">${star(34,'#ffd23f')}</g>`});
+  s+=`<g id="ball" transform="translate(${v.x*100+50} ${v.y*100+50})"><circle r="32" fill="${st.pole?N:'#5d6b7c'}"/>${st.pole?'':'<circle cx="-10" cy="-12" r="8" fill="#fff" opacity=".7"/>'}${st.pole?txt(0,14,40,'N','#fff'):''}</g>`;
+  /* じしゃく：ひっぱると d の ほうへ、N で おしのけると はんたいへ */
+  const P=[[W+75,H/2],[W/2,H+68],[-75,H/2],[W/2,-68]];'RDLU'.split('').forEach((c,d)=>{if(st.pole&&!st.pole.includes(c))return;const[x,y]=P[d],ver=d%2==0;
+   if(st.pole)['S','N'].forEach((q,i)=>{const o=i?58:-58;s+=`<g data-m="${i?(d+2)%4:d}" transform="translate(${x+(ver?0:o)} ${y+(ver?o:0)})"><rect x="-52" y="-52" width="104" height="104" rx="20" fill="${i?N:S}"/>${txt(0,4,46,q,'#fff')}${txt(0,34,19,i?'おす':'ひく','#fff')}</g>`});
+   else s+=`<g data-m="${d}" transform="translate(${x} ${y})"><g transform="rotate(${d*90})"><path d="M-40 -44H4A44 44 0 0 1 4 44H-40V18H4A18 18 0 0 0 4 -18H-40z" fill="${N}"/><path d="M-40 -44H-20V-18H-40zM-40 18H-20V44H-40z" fill="#d9e3ea"/></g><rect x="-54" y="-54" width="108" height="108" fill="#fff" fill-opacity=".01"/></g>`});
+  s+=txt(-75,-70,30,`${v.n}かい`)+(st.max?txt(-75,-38,22,`（${st.max}まで）`):'');return s},
+ pull(d){if(busy)return;const r=J.slide(st,v,d);if(r.path.length<2)return App.say('そっちへは うごけないよ','ほかの じしゃくを つかおう。');
+  if(st.max&&v.n>=st.max)return App.say(`${st.max}かいを こえちゃう`,'「もどす」か「はじめから」で やりなおそう。');
+  hist.push(JSON.stringify(v));v={x:r.x,y:r.y,got:r.got,n:v.n+1};if(!r.ok)App.keep(v);App.say('すーっ…');
+  anim(r.path.length*85,t=>{const f=t*(r.path.length-1),i=Math.min(r.path.length-2,f|0),[a,b]=r.path[i],[c,e]=r.path[i+1],q=f-i;$('ball').setAttribute('transform',`translate(${(a+(c-a)*q)*100+50} ${(b+(e-b)*q)*100+50})`)},()=>{show();if(r.ok){wet=true;App.keep(this.init());App.clear()}else App.say(left()?`ほしは あと ${left()}つ`:'つぎは どっち？','たまが どこで とまるか、よそう しよう。')})},
+ hint(){const a=J.solve(st,v);if(!a)return'ここからは ゴールできないよ。「もどす」を おそう。';const e=$('board').querySelector(`[data-m="${a[0]}"]`);e?.insertAdjacentHTML('beforeend','<rect class="hint" x="-58" y="-58" width="116" height="116" rx="22" fill="none" stroke="#ffb02e" stroke-width="10"/>');return`ひかっている じしゃくを つかおう。ゴールまで あと ${a.length}かい。`}},
+/* ほういじしん。hid は、おいても はりが うごかず「たしかめる」で くらべる */
+c:{init:()=>[],run:'たしかめる',get box(){return`-10 -10 ${st.w*100+20} ${st.rows*100+20}`},ready:()=>v.length==st.mag.length,get wait(){return[st.hid?`あやしい マスを タッチして、じしゃくを ${st.mag.length}つ おこう`:'あいている マスを タッチして、じしゃくを おこう','おいた じしゃくを タッチすると まわる。1しゅう すると はずれるよ。']},
+ draw(){let s='';for(let y=0;y<st.rows;y++)for(let x=0;x<st.w;x++){const g=st.show.some(q=>q[0]==x&&q[1]==y),i=v.findIndex(q=>q[0]==x&&q[1]==y);s+=`<g data-c="${x},${y}" transform="translate(${x*100+50} ${y*100+50})"><rect x="-48" y="-48" width="96" height="96" rx="12" fill="${g?'#dcebf5':'#f3ead7'}"/>`;
+   if(i>=0)s+=`<g transform="rotate(${v[i][2]*90})">${bar(86,36)}</g>${[[1,'N'],[-1,'S']].map(([q,t])=>txt(q*23*J.DX[v[i][2]],q*23*J.DY[v[i][2]]+9,26,t,'#fff')).join('')}`;
+   else if(g||st.free){const a=st.hid?J.needle(st.mag,x,y):J.needle(v,x,y),T=J.needle(st.mag,x,y),ok=g&&J.off(J.needle(v,x,y),T)<12&&v.length;
+    s+=`<circle r="42" fill="#fff" stroke="${g&&wet&&!ok?'#e2382b':ok&&(!st.hid||wet)?'#1f9e6e':'#8fa6bd'}" stroke-width="6"/>${g&&!st.hid?`<path transform="rotate(${T})" d="M-34 0H16" stroke="#7fd6a4" stroke-width="16"/><path transform="rotate(${T})" d="M12 -20L40 0L12 20z" fill="#7fd6a4"/>`:''}<g transform="rotate(${a})"><path d="M0 -9L36 0L0 9z" fill="${N}"/><path d="M0 -9L-36 0L0 9z" fill="#56657a"/></g><circle r="5" fill="${INK}"/>`}
+   s+='</g>'}return s},
+ cell(k){const[x,y]=k.split(',').map(Number),i=v.findIndex(q=>q[0]==x&&q[1]==y),n=st.free?4:st.mag.length;if(st.show.some(q=>q[0]==x&&q[1]==y))return App.say('そこには ほういじしんが あるよ','あいている マスに おこう。');
+  if(i<0&&v.length>=n&&n>1)return App.say(`じしゃくは ${n}つまでだよ`,'おいた じしゃくを まわして いくと、はずれるよ。');
+  change(()=>{if(i<0){if(v.length>=n)v=[];v.push([x,y,0])}else if(v[i][2]<3)v[i][2]++;else v.splice(i,1)});
+  if(st.free)App.say(v.length?'はりの むきが かわったね':'じしゃくが ないと、はりは 北を むくよ','赤い はりが N。どこへ むかって いるかな？');else if(!st.hid&&J.match(st,v)){wet=true;ui();App.clear()}},
+ go(){wet=true;show();const n=st.show.filter(([x,y])=>J.off(J.needle(v,x,y),J.needle(st.mag,x,y))<12).length;J.match(st,v)?App.clear():App.say(`${st.show.length}この うち、${n}こ あって いるよ`,'赤い わの ほういじしんは、むきが あわない。赤い はりは S へ むくよ。')},
+ hint(){const bad=v.find(q=>!st.mag.some(a=>a[0]==q[0]&&a[1]==q[1]));const a=st.mag.find(a=>!v.some(q=>q+''==a+''));if(!a)return 0;if(bad&&v.length>1)return`ひだりから ${bad[0]+1}、上から ${bad[1]+1}の じしゃくは、ばしょが ちがうよ。`;
+  $('board').querySelector(`[data-c="${a[0]},${a[1]}"]`).insertAdjacentHTML('beforeend','<rect class="hint" x="-46" y="-46" width="92" height="92" rx="12" fill="none" stroke="#ffb02e" stroke-width="9"/>');return`ひかっている マスだよ。N の むきは「${['みぎ','下','ひだり','上'][a[2]]}」。`}}
+};
+function ui(){const q=M[st.k];$('run').hidden=!q.go||(st.k=='c'&&!st.hid);$('run').textContent=q.run||'';$('run').disabled=busy||wet&&st.k!='y'&&st.k!='t'||!!q.ready&&!q.ready();$('undo').disabled=busy||!hist.length;$('hint').hidden=m==App.FREE;$('hint').disabled=busy}
+function show(){$('board').setAttribute('viewBox',M[st.k].box);$('board').innerHTML=M[st.k].draw();ui()}
+function draw(){cancelAnimationFrame(timer);busy=false;wet=false;show()}
+const intro=()=>st.k=='t'?App.say(st.lever?'レバーを えらんで タッチしよう':'車りょうを タッチして まわそう','赤が N、青が S。できたら「つなげて みる」。'):App.say(...M[st.k].wait);
+function change(f){if(busy)return;hist.push(JSON.stringify(v));f();App.keep(v);draw();M[st.k].ready()?App.say('どうなるかな？ よそう しよう',`きまったら「${M[st.k].run}」。`):intro()}
+function go(i,w){cancelAnimationFrame(timer);busy=false;m=i;st=STAGES[i];v=w??M[st.k].init();hist=[];draw();intro()}
+const App=Shell({key:'jishaku-v1',title:'じしゃくの ふしぎ',ranks:RANKS,stages:STAGES,go});
+$('board').addEventListener('click',e=>{if(busy)return;const q=s=>e.target.closest(s)?.dataset,a=q('[data-i]'),b=q('[data-m]'),c=q('[data-c]');if(a)M[st.k].tap(+a.i);else if(b)M.s.pull(+b.m);else if(c)M.c.cell(c.c)});
+$('run').onclick=()=>{if(busy)return;if(wet)draw();App.say('どうなるかな…');M[st.k].go()};
+$('hint').onclick=()=>{$('board').querySelector('.hint')?.remove();const h=M[st.k].hint();App.say(h?'ヒント':'もう できているよ',h||(M[st.k].go&&!$('run').hidden?`「${M[st.k].run}」を おしてみよう。`:''))};
+$('undo').onclick=()=>{v=JSON.parse(hist.pop());App.keep(v);draw();App.say('1つ もどしたよ')};$('clear').onclick=()=>{if(!busy)App.reset()};
+App.start();
+}
+</script>
+</body>
+</html>
