@@ -21,15 +21,20 @@ function Shell({key,title,ranks,stages,go}){
   $('goal').innerHTML=(m<FREE?`ランク${k+1}　ステージ${m+1}　`:'')+`${stages[m].t}<small>${stages[m].h}</small>`;
   $('who').innerHTML=[0,1].map(i=>`<button data-p="${i}" aria-pressed="${i==A.p}">${i+1}ばんさん</button>`).join('');
   $('ranks').innerHTML=ranks.map((r,i)=>`<section class="rank"><b>ランク${i+1}　${r}${all(i)?'　★':''}</b><div>${[0,1,2].map(j=>btn(i*3+j)).join('')}</div></section>`).join('')}
- function start(m){P.m=m;save();head();go(m,P.work[m]);if(P.done.includes(m))say(`ステージ${m+1} クリアずみ`,stages[m].l,true,true)}
+ /* ひらいた ときに もう できていても、音は ならさない */
+ let quiet=false;
+ function start(m){P.m=m;save();head();quiet=true;try{go(m,P.work[m])}finally{quiet=false}if(P.done.includes(m))say(`ステージ${m+1} クリアずみ`,stages[m].l,true,true)}
  $('open').onclick=()=>{$('mapd').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('mapd').close();
  document.addEventListener('click',e=>{const m=e.target.closest('button[data-m]');if(m){$('mapd').close();start(+m.dataset.m);return}
   const p=e.target.closest('button[data-p]');if(p){A.p=+p.dataset.p;P=A.players[A.p];start(P.m)}});
  $('next').onclick=()=>start(Math.min(P.m+1,FREE));
- return{FREE,say,start:()=>start(P.m),
+ return{FREE,say,
+  /* けっかの 音つき：yay=うまくいった、miss=もう いちど */
+  yay(...a){if(!quiet)window.Oto?.yay();say(...a)},miss(...a){if(!quiet)window.Oto?.miss();say(...a)},
+  start:()=>start(P.m),
   keep(w){P.work[P.m]=w;save()},
   reset(){delete P.work[P.m];start(P.m)},
-  clear(){const first=!P.done.includes(P.m),k=P.m/3|0;if(first)P.done.push(P.m);save();head();
+  clear(){const first=!P.done.includes(P.m),k=P.m/3|0;if(first)P.done.push(P.m);save();head();if(!quiet)first&&all(k)?window.Oto?.rank():window.Oto?.goal();
    say(first&&all(k)?`ランク${k+1} クリア！ バッジを ゲット！`:`ステージ${P.m+1} クリア！`,stages[P.m].l,true,true)}}
 }
 /* tray の ボタンを タッチしたら tap(ボタン)、ひっぱって はなしたら drop(ボタン, イベント) */

@@ -13,7 +13,7 @@
 <div class="play"><div class="panel"><svg id="board" viewBox="0 0 1000 560" role="group" aria-label="つきの じっけん"></svg></div><div class="panel" id="tray"></div></div>
 <div class="tools"><button class="main" id="run">たしかめる</button><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/shell.js"></script><script src="stages.js"></script>
+<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['ランプと ボール','つきを うごかす','つきの なまえ','なん日あと？','よぞらの つき','たいようの むき','つきの さんすう','つきの とけい','つきの カレンダー','つき はかせ'];
@@ -39,7 +39,7 @@ l:{ready:()=>v!=null,wait:['ランプを おく ばしょを タッチしよう'
  draw(){const c=[330,245];let s=STARS+`<g transform="translate(${c})">`;for(let i=0;i<8;i++){const[x,y]=pos(i,190,175);s+=ring(x,y,40,i,v==i);if(v==i)s+=`<path d="M${x*.72} ${y*.72}L${x*.4} ${y*.4}" stroke="#ffe03b" stroke-width="9" stroke-linecap="round" stroke-dasharray="2 16"/><g transform="translate(${x} ${y})" pointer-events="none">${sunPic(24)}<rect x="-10" y="20" width="20" height="14" rx="3" fill="#8b979b"/></g>`}
   s+=v==null?'<circle r="54" fill="#8f97c4"/>':half(54,v,'#ffe89a');
   return s+`<g transform="translate(0 268)"><path d="M-42 0Q0 -36 42 0Q0 36 -42 0z" fill="#fff"/><circle r="15" fill="#22304a"/><circle cx="-5" cy="-5" r="4" fill="#fff"/>${txt(116,8,21,'ここから 見る','#cfd5ff')}</g></g>`+view('つくりたい かたち',st.t8,150)+view('目から 見ると',wet?this.ans():null,410)},
- tap(i){change(()=>v=i)},go(){this.ans()==st.t8?App.clear():App.say(`${['まっくらに','みぎが ほそく','みぎはんぶんに','ふくらんだ かたちに','まんまるに','ふくらんだ かたちに','ひだりはんぶんに','ひだりが ほそく'][this.ans()]} 見えたよ`,'明るいのは、ランプの ある ほう。ランプを うごかして みよう。')},
+ tap(i){change(()=>v=i)},go(){this.ans()==st.t8?App.clear():App.miss(`${['まっくらに','みぎが ほそく','みぎはんぶんに','ふくらんだ かたちに','まんまるに','ふくらんだ かたちに','ひだりはんぶんに','ひだりが ほそく'][this.ans()]} 見えたよ`,'明るいのは、ランプの ある ほう。ランプを うごかして みよう。')},
  hint:()=>v==st.sol?0:st.t8==4?'ぜんぶ 明るく するには、じぶんの うしろから てらそう。':`ランプは「みぎ」がわ。${st.t8==2?'ちょうど ま横だよ。':'ボールより すこし むこうだよ。'}`},
 /* つきを ちきゅうの まわりで うごかす（北の 空の 上から 見た 図） */
 o:{init:()=>st.free?[1,0]:null,ready:()=>v!=null,wait:['つきを おく ばしょを タッチしよう','まんなかは ちきゅう。つきの どこが ひかって 見えるかな？'],
@@ -52,14 +52,14 @@ o:{init:()=>st.free?[1,0]:null,ready:()=>v!=null,wait:['つきを おく ばし�
   for(let i=0;i<8;i++){const[x,y]=pos(i,160);s+=ring(x,y,38,i,a==i);if(a==i)s+=`<g transform="translate(${x} ${y})" pointer-events="none">${half(32,S,'#ffe89a')}</g>`}
   s+='</g>';return s+(st.free?view('ちきゅうから 見ると',this.ans(),170)+txt(830,285,24,SHAPE[this.ans()],'#ffe03b')+txt(830,322,20,`南に 見えるのは ${CLOCK[mod(12+this.ans()*3,24)]}ごろ`,'#cfd5ff')+`<g data-i="9"><rect x="700" y="390" width="260" height="76" rx="24" fill="#ffd23f"/>${txt(830,437,24,'たいようを うごかす','#22304a')}</g>`:view('つくりたい かたち',st.t8,150)+view('ちきゅうから 見ると',wet?this.ans():null,410))},
  tap(i){change(()=>{if(st.free)v=i==9?[v[0],mod(v[1]+1,8)]:[i,v[1]];else v=i});if(st.free)App.say(SHAPE[this.ans()],this.ans()==0?'たいようと つきが ぴったり ならぶと「日食」に なるよ。':this.ans()==4?'ちきゅうの かげに つきが はいると「月食」に なるよ。':'たいようの ある ほうが ひかって いるね。')},
- go(){this.ans()==st.t8?App.clear():App.say(`${SHAPE[this.ans()]}に なったよ`,'ちきゅうから 見て、たいようは みぎ？ ひだり？ うしろ？')},
+ go(){this.ans()==st.t8?App.clear():App.miss(`${SHAPE[this.ans()]}に なったよ`,'ちきゅうから 見て、たいようは みぎ？ ひだり？ うしろ？')},
  hint(){if(v==st.sol)return 0;const e=[mod(st.sol+(st.t8<4?-1:1),8),st.sol].map(i=>$('board').querySelector(`circle[data-i="${i}"]`));e.forEach(c=>{if(c){c.setAttribute('stroke','#ffd23f');c.setAttribute('stroke-width',7);c.setAttribute('stroke-opacity',1)}});return st.t8==4?'まんげつは、たいようと はんたいがわ。きいろい わの どちらかだよ。':'きいろい わの どちらかだよ。たいように ちかいほど ほそく なるよ。'}},
 /* じゅんばんに ならべる */
 f:{init:()=>({}),ready:()=>st.open.every(i=>v[i]),wait:['つきを えらんで、あいている ところを タッチ','おいた つきを タッチすると、はずれるよ。'],
  draw(){const n=st.days.length,c=n>5?4:n,rows=Math.ceil(n/c),w=Math.min(190,940/c),r=rows>1?62:70;return STARS+st.days.map((d,i)=>{const op=st.open.includes(i),k=op?v[i]:d,x=500+(i%c-(c-1)/2)*w,y=rows>1?125+(i/c|0)*265:250,bad=wet&&op&&k!=d;
   return`<g ${op?`data-i="${i}"`:''} transform="translate(${x} ${y})"><rect x="${-w/2+6}" y="-88" width="${w-12}" height="${r+136}" rx="22" fill="${op?'#39427a':'#1f2750'}" ${bad?'stroke="#ff8d7d" stroke-width="7"':op?'stroke="#aab3e6" stroke-width="3"':''}/>${k?moon(age(k),r):`<circle r="${r-6}" fill="none" stroke="#aab3e6" stroke-width="4" stroke-dasharray="10 8"/>`}${txt(0,r+36,24,st.names?NAME[d]:d+'日目',op?'#ffe03b':'#fff')}</g>`+(!st.names&&i%c<c-1?`<path d="M${x+w/2-5} ${y-9}l10 9l-10 9" fill="none" stroke="#ffe03b" stroke-width="5" stroke-linecap="round"/>`:'')}).join('')},
  tap(i){if(v[i])change(()=>{sel=v[i];delete v[i]});else put(sel,i)},
- go(){const n=st.open.filter(i=>v[i]!=st.days[i]).length;n?App.say(`${n}こ ちがうよ`,'赤い わくを 見て、ひかる むきと ふとさを くらべよう。'):App.clear()},
+ go(){const n=st.open.filter(i=>v[i]!=st.days[i]).length;n?App.miss(`${n}こ ちがうよ`,'赤い わくを 見て、ひかる むきと ふとさを くらべよう。'):App.clear()},
  hint(){const i=st.open.find(i=>v[i]!=st.days[i]);if(i==null)return 0;const d=st.days[i],q=st.names?NAME[d]:d+'日目';return`「${q}」は、${d<2?'まっくらな つき。':d>13&&d<18?'ほとんど まんまるの つき。':`${d<15?'みぎ':'ひだり'}が ひかる、${d<6||d>25?'ほそい つき。':d<11||d>20&&d<25?'はんぶん くらいの つき。':'ふっくらした つき。'}`}`}},
 /* なん日あと？ */
 q:{ready:()=>v!=null,wait:['こたえを えらぼう','つきは やく 30日で ひとまわり するよ。'],
@@ -67,7 +67,7 @@ q:{ready:()=>v!=null,wait:['こたえを えらぼう','つきは やく 30日�
   +(st.line?`<path d="M120 306H880" stroke="#6f7ab0" stroke-width="5"/>`+[1,8,15,23,30].map(k=>{const x=120+(k-1)/29*760;return`<g transform="translate(${x} 306)">${moon(age(k==30?30.5:k),21)}${txt(0,48,19,k+'日目','#cfd5ff')}</g>`}).join(''):'')
   +choice(st.ch.length,i=>st.add?moon(age(st.ch[i]),46):txt(0,12,34,st.ch[i]+'日',v==i?'#22304a':'#fff'))},
  tap(i){change(()=>v=i)},
- go(){st.ch[v]==st.ans?App.clear():App.say('もういちど かんがえよう',M.q.hint())},
+ go(){st.ch[v]==st.ans?App.clear():App.miss('もういちど かんがえよう',M.q.hint())},
  hint:()=>st.add?st.add>0?`きょうは ${st.from}日目。${st.add}日 たすと ${st.from+st.add}日目だね。`:`きょうは ${st.from}日目。${-st.add}日 ひくと ${st.from+st.add}日目だね。`:st.to>st.from?`${st.from}日目から ${st.to}日目まで。ひきざんで わかるよ。`:'まんげつから しんげつまで やく 15日。そこから 上げんまで やく 7日。'},
 /* 南の 空：東（ひだり）から のぼって 西（みぎ）へ しずむ */
 n:{ready:()=>v!=null,get wait(){return st.ask=='pos'?['つきが 見える ばしょを タッチしよう','南を むいて いるよ。ひだりが 東、みぎが 西。']:['こたえを えらぼう','南を むいて いるよ。ひだりが 東、みぎが 西。']},
@@ -84,7 +84,7 @@ n:{ready:()=>v!=null,get wait(){return st.ask=='pos'?['つきが 見える ば�
   s+=`<g transform="translate(500 ${st.ask=='pos'?492:262})"><rect x="-120" y="-32" width="240" height="60" rx="30" fill="#fff"/>${txt(0,9,27,known?CLOCK[T]:'いま なん時？','#22304a')}</g>`;
   if(st.ask!='pos')s+=choice(st.ch.length,i=>st.ask=='moon'?moon(st.ch[i]/8,46):txt(0,10,25,CLOCK[st.ch[i]],v==i?'#22304a':'#fff'),st.ask=='time'?180:150);return s},
  ok:()=>st.ask=='pos'?v==st.sol:st.ch[v]==(st.ask=='time'?st.T:st.p),
- tap(i){change(()=>v=i)},go(){this.ok()?App.clear():App.say('もういちど かんがえよう',this.hint())},
+ tap(i){change(()=>v=i)},go(){this.ok()?App.clear():App.miss('もういちど かんがえよう',this.hint())},
  hint:()=>st.know?`つきは 3時間で 1つぶん、東から 西へ うごくよ。${CLOCK[st.know[0]]}から なん時間 たった？`:st.ask=='moon'?'たいようは 東から のぼる ところ。つきは たいようの ある ほうが ひかるよ。':st.p==7?'明け方 6時、たいようは 東。ほそい つきは、たいようの ちかくに いるよ。':st.p==4?'まんげつは たいようと はんたい。夕方 6時に 東から のぼるよ。':st.p==2?'上げんの つきが 南に 見えるのは 夕方 6時。西までは あと 6時間。':'みぎが ひかって いるから、たいようは 西の ほう。しずむ ころは なん時？'}
 };
 const used=k=>Object.values(v||{}).includes(k);

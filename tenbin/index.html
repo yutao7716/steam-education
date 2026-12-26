@@ -13,7 +13,7 @@
 <div class="play"><div class="panel"><svg id="board" role="group" aria-label="てんびん"></svg><div id="quiz" hidden></div></div><div class="panel" id="tray"></div></div>
 <div class="tools"><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/shell.js"></script><script src="stages.js"></script>
+<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['ぴったり つりあわせる','ひみつの はこ','おきかえて かんがえる','りょうがわに おく',
@@ -52,9 +52,9 @@ const words=s=>{const q=base(s).concat(on[s]);return q.map(k=>+k||st.w[k]).join(
 function quiz(show){$('quiz').hidden=!show;if(show)$('quiz').innerHTML=`<p>はこ 1つの おもさは？</p>`+st.ask.map(n=>`<button data-q="${n}">${n}</button>`).join('')}
 function check(d){quiz(false);const L=sum('L'),R=sum('R'),n=on.L.length+on.R.length;
  if(d||!L||!R){const side=d>0?'みぎ':'ひだり';App.say(d?`${side}が おもいよ`:'なにか のせてみよう',m==App.FREE||st.ask||st.ref?'どうすれば つりあうかな？':`ひだり ${words('L')}、みぎ ${words('R')}`);return}
- if(m==App.FREE){App.say('つりあった！','りょうほう おなじ おもさだね。');return}
+ if(m==App.FREE){App.yay('つりあった！','りょうほう おなじ おもさだね。');return}
  if(st.n&&n!=st.n){App.say('つりあった！ でも…',`つかったのは ${n}こ。ちょうど ${st.n}こで できるかな？`);return}
- if(st.ask){App.say(st.R||st.both?'つりあった！':`つりあった！ みぎは ぜんぶで ${R}`,'はこ 1つの おもさを えらぼう。');quiz(true);return}
+ if(st.ask){App.yay(st.R||st.both?'つりあった！':`つりあった！ みぎは ぜんぶで ${R}`,'はこ 1つの おもさを えらぼう。');quiz(true);return}
  App.clear()}
 function change(f){hist.push({L:[...on.L],R:[...on.R]});f();App.keep(on);if(left(sel)<1)sel=kinds().find(k=>left(k)>0)||sel;check(draw())}
 function put(k,s){if(s=='L'&&!st.both){App.say('ひだりには のせられないよ','みぎの さらに のせよう。');return}
@@ -68,7 +68,7 @@ $('board').addEventListener('click',e=>{const it=e.target.closest('.it');if(it){
  put(sel,svgPoint($('board'),e).x<500?'L':'R')});
 pickable($('tray'),b=>{sel=b.dataset.t;if(st.both)for(const x of $('tray').children)x.setAttribute('aria-pressed',x==b);else put(sel,'R')},
  (b,e)=>{sel=b.dataset.t;if(inside($('board'),e))put(sel,svgPoint($('board'),e).x<500?'L':'R')});
-$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(+b.dataset.q==st.w.x){quiz(false);App.clear()}else{b.disabled=true;App.say('もういちど かんがえよう',st.R?'りょうがわから、はこを おなじ かずだけ とったら どうなる？':st.both?'ひだりに おいた おもりは、ひきざんだよ。':st.L.length>1?`ひだり ぜんぶで ${sum('R')}。はこは ${st.L.filter(k=>k=='x').length}つ あるよ。`:'みぎの おもりを たしてみよう。')}};
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(+b.dataset.q==st.w.x){quiz(false);App.clear()}else{b.disabled=true;App.miss('もういちど かんがえよう',st.R?'りょうがわから、はこを おなじ かずだけ とったら どうなる？':st.both?'ひだりに おいた おもりは、ひきざんだよ。':st.L.length>1?`ひだり ぜんぶで ${sum('R')}。はこは ${st.L.filter(k=>k=='x').length}つ あるよ。`:'みぎの おもりを たしてみよう。')}};
 $('hint').onclick=()=>{for(const s of['R','L']){const need=[...(st.sol[s]||[])];for(const k of on[s]){const j=need.indexOf(k);if(j>=0)need.splice(j,1);else{App.say('ヒント',`${s=='R'?'みぎ':'ひだり'}の「${NAME[k]||'おもり '+k}」を 1つ おろして みよう。`);return}}
   if(need.length&&(s=='L'||!st.both||on.R.length<st.sol.R.length)){App.say('ヒント',`${s=='R'?'みぎ':'ひだり'}に「${NAME[need[0]]||'おもり '+need[0]}」を のせてみよう。`);return}}
  App.say('もう つりあって いるよ',st.ask?'はこ 1つの おもさを えらぼう。':'')};

@@ -13,7 +13,7 @@
 <div class="play"><div class="panel"><svg id="board" viewBox="80 0 900 480" role="group" aria-label="かっしゃと にもつ"></svg></div><div class="panel" id="tray"></div></div>
 <div class="tools"><button class="main" id="run">ひっぱる</button><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['うえの かっしゃ','うごく かっしゃ','くみあわせる','わけて ささえる','ひもの ながさ','4本 5本の ひも','かっしゃの おもさ','のぼる ゴンドラ','おもりと かっしゃ','かっしゃ マスター'];
@@ -70,17 +70,17 @@ function change(f){stop();const b=copy();f();if(JSON.stringify(b)==JSON.stringif
  st.w?App.say('つりあうかな？','ささえる ひもの 本数を かぞえて、よそうしてから ためそう。'):App.say('もちあがるかな？',`かっしゃは あと ${st.n-S.seq.length}こ。よそうしてから「ひっぱる」を おそう。`)}
 function run(){if(on)return;const r=res(),t0=performance.now(),me=m,F=force(),w=st.hand=='w';
  if(r.n<=0){draw();$('board').classList.remove('shake');void $('board').getBoundingClientRect();$('board').classList.add('shake');
-  if(!r.s.some(s=>s>0)&&S.start=='c'&&!S.seq.some(k=>k[0]=='B'))App.say('にもつに ひもが つながって いないよ','にもつの フックか、にもつの かっしゃに かけよう。');
-  else App.say('したへ ひいても、あがらないね','さいごは うえの かっしゃに かけてから、したへ ひこう。');return}
+  if(!r.s.some(s=>s>0)&&S.start=='c'&&!S.seq.some(k=>k[0]=='B'))App.miss('にもつに ひもが つながって いないよ','にもつの フックか、にもつの かっしゃに かけよう。');
+  else App.miss('したへ ひいても、あがらないね','さいごは うえの かっしゃに かけてから、したへ ひこう。');return}
  const top=w?(F>=r.need?Math.min(150/r.n,135):0):r.lift?Math.min(st.H,st.rope?st.rope/r.n:9)*M:0,ms=top?w&&!r.ok?450:1700:800;
- on=true;shown=true;$('run').disabled=true;App.say(w?'そーっと…':'うーんしょ…');
+ on=true;shown=true;$('run').disabled=true;Oto.start();App.say(w?'そーっと…':'うーんしょ…');
  const step=now=>{if(!on||me!=m)return;const t=Math.max(0,Math.min(1,(now-t0)/ms));draw(top?Math.max(.01,top*(t<.5?2*t*t:1-2*(1-t)**2)):3*Math.abs(Math.sin(t*12.6))+.01);if(t<1){timer=requestAnimationFrame(step);return}
   if(!top)draw();stop();const q=Math.round(r.need*10)/10,math=`おもさ ${r.W}÷ひも ${r.n}本＝${q}`;
-  if(st.free){App.say(`いる 力は ${q}`,`${math}。${st.H}m あげるのに、ひもを ${r.pull}m ひいたよ。`);return}
+  if(st.free){App.yay(`いる 力は ${q}`,`${math}。${st.H}m あげるのに、ひもを ${r.pull}m ひいたよ。`);return}
   if(r.ok){App.clear();if(!STAGES[m].l.includes('÷'))$('say').children[1].textContent+=`（${math}）`;return}
-  if(w)App.say(F<r.need?'おもりが かるすぎるよ':'ドスン！ おもりが おもすぎるよ',`ささえる ひもは ${r.n}本。おもさ ${r.W}を ${r.n}つに わけると？`);
-  else if(!r.lift)App.say('おもくて あがらない！',`いる 力は ${q}（${math}）。ささえる ひもを ふやそう。`);
-  else App.say('ひもが たりなくなった！',`${st.H}m×${r.n}本＝${r.pull}m いるよ。ひもの 本数を へらせないかな？`)};
+  if(w)App.miss(F<r.need?'おもりが かるすぎるよ':'ドスン！ おもりが おもすぎるよ',`ささえる ひもは ${r.n}本。おもさ ${r.W}を ${r.n}つに わけると？`);
+  else if(!r.lift)App.miss('おもくて あがらない！',`いる 力は ${q}（${math}）。ささえる ひもを ふやそう。`);
+  else App.miss('ひもが たりなくなった！',`${st.H}m×${r.n}本＝${r.pull}m いるよ。ひもの 本数を へらせないかな？`)};
  timer=requestAnimationFrame(step)}
 function go(i,w){m=i;st={...STAGES[i]};stop();hist=[];shown=false;const f=st.fix?.split(' ');
  S={start:f?f[0]:st.s[0],seq:f?f.slice(1):[],w:{},...(st.free?{W:st.W,hand:st.hand}:{}),...w};S=copy();apply();draw();tray();

@@ -19,7 +19,7 @@
 <div class="play"><div class="panel"><svg id="board" role="group" aria-label="つくえ"></svg><div id="quiz" hidden></div></div><div class="panel" id="tray"></div></div>
 <div class="tools"><button id="fold" class="main">おる</button><button id="turn">まわす</button><button id="mode" aria-pressed="false">とる</button><button id="swap">てんかいずへ</button><button id="hint">ヒント</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['おなじ かたちに つもう','つみきは いくつ？','はこを ひらくと','まえと うえから','むかいあう めん',
@@ -83,7 +83,7 @@ function draw(){const net=isNet(),N=on.h?.length,free=st.k=='free';
  $('tray').innerHTML=st.k=='copy'?`<div class="card"><span>おてほん</span><svg viewBox="${frame(N,3)}">${blocks(goal,rot).replace(/data-c="[^"]*"/g,'')}</svg></div>`:
   st.k=='view'?[...st.show].map(k=>card(k,goal)).join('')+left:free?`<div class="card"><span>つみきの かず</span><svg viewBox="0 0 100 60"><text x="50" y="45" text-anchor="middle" font-size="44" font-weight="800" fill="${INK}">${c}</text></svg></div>`+['f','s','t'].map(k=>card(k,on.h).replace(' ok','').replace(' ✓','')).join(''):''}
 /* ---- おる・ひらく ---- */
-function move(to,spin,done){cancelAnimationFrame(anim);busy=true;$('fold').disabled=true;const from=ang,t0=performance.now(),T=1100*Math.abs(to-from),S=spin?2600:0;
+function move(to,spin,done){Oto.slide();cancelAnimationFrame(anim);busy=true;$('fold').disabled=true;const from=ang,t0=performance.now(),T=1100*Math.abs(to-from),S=spin?2600:0;
  const end=()=>{ang=to;turn=0;busy=false;$('fold').disabled=false;draw();done?.()};
  if(CALM){end();return}
  const step=()=>{const t=performance.now()-t0,p=T?Math.min(1,t/T):1,e=p*p*(3-2*p);ang=from+(to-from)*e;const q=S?Math.max(0,Math.min(1,(t-T)/S)):0;turn=q*q*(3-2*q);
@@ -98,12 +98,12 @@ $('fold').onclick=()=>{if(busy)return;spot=null;if(ang){unfold(begin);return}
  if(st.k=='dice'&&Object.keys(on.d).length<3){App.say('すうじを 3つとも かこう','あいている めんを タッチすると、すうじが かわるよ。');return}
  App.say('おって みるよ…');const good=closes(c);move(1,good,()=>judge(good,c))};
 function judge(good,c){
- if(st.k=='pick'){if((pickd==st.a)){App.clear();return}App.say(good?'これは はこに なったね':'めんが かさなっちゃった',`${st.not?'はこに ならない':'はこに なる'} ものを さがそう。「ひらく」で もどるよ。`);return}
- if(!good){App.say('めんが かさなっちゃった','あかい めんが かさなっているよ。「ひらく」で なおそう。');return}
+ if(st.k=='pick'){if((pickd==st.a)){App.clear();return}App.miss(good?'これは はこに なったね':'めんが かさなっちゃった',`${st.not?'はこに ならない':'はこに なる'} ものを さがそう。「ひらく」で もどるよ。`);return}
+ if(!good){App.miss('めんが かさなっちゃった','あかい めんが かさなっているよ。「ひらく」で なおそう。');return}
  if(st.k=='free'){const s=shape(c),fresh=!on.found.includes(s);if(fresh){on.found.push(s);App.keep(on);draw()}
-  App.say(fresh?'あたらしい てんかいず！':'はこに なった！',on.found.length==11?'11しゅるい ぜんぶ みつけた！ すごい！':fresh?`ぜんぶで 11しゅるい。あと ${11-on.found.length}しゅるい。`:'これは もう みつけた かたちだよ。まわしたり うらがえしたり すると おなじ。',fresh);return}
- if(st.k=='opp'){const star=+Object.keys(given.marks).find(k=>given.marks[k]=='*');if(opposite(c,star)==on.sel)App.clear();else App.say('★の となりに きたよ','むかいがわに くるのは どの めんかな？「ひらく」で もどるよ。');return}
- if(st.k=='dice'){const bad=c.filter(v=>given.marks[v]=='?'&&+on.d[v]+ +given.marks[opposite(c,v)]!=7);if(bad.length)App.say('たしても 7に ならない ところが あるよ',`「${on.d[bad[0]]}」の むかいは「${given.marks[opposite(c,bad[0])]}」だったよ。`);else App.clear();return}
+  App[fresh?'yay':'say'](fresh?'あたらしい てんかいず！':'はこに なった！',on.found.length==11?'11しゅるい ぜんぶ みつけた！ すごい！':fresh?`ぜんぶで 11しゅるい。あと ${11-on.found.length}しゅるい。`:'これは もう みつけた かたちだよ。まわしたり うらがえしたり すると おなじ。',fresh);return}
+ if(st.k=='opp'){const star=+Object.keys(given.marks).find(k=>given.marks[k]=='*');if(opposite(c,star)==on.sel)App.clear();else App.miss('★の となりに きたよ','むかいがわに くるのは どの めんかな？「ひらく」で もどるよ。');return}
+ if(st.k=='dice'){const bad=c.filter(v=>given.marks[v]=='?'&&+on.d[v]+ +given.marks[opposite(c,v)]!=7);if(bad.length)App.miss('たしても 7に ならない ところが あるよ',`「${on.d[bad[0]]}」の むかいは「${given.marks[opposite(c,bad[0])]}」だったよ。`);else App.clear();return}
  App.clear()}
 /* ---- はんてい ---- */
 function check(){if(st.k=='free'){App.say(total(on.h)?`つみき ${total(on.h)}こ`:'タッチして つもう','みぎの カードは、まえ・みぎ・うえから みた かたち。');return}
@@ -116,7 +116,7 @@ function begin(){const T={copy:['つみたい ばしょを タッチしよう','
  if(T)App.say(...T);else if(isNet())App.say('めんを 6まい ならべて「おる」','はこに なる かたちは ぜんぶで 11しゅるい。');else check()}
 function ask(){$('quiz').hidden=st.k!='count';if(st.k!='count')return;const a=st.box?st.box**3-total(goal):total(goal);
  $('quiz').innerHTML=`<p>${st.box?'あと なんこ いる？':'ぜんぶで なんこ？'}</p>`+st.o.map(n=>`<button data-q="${n}">${n}</button>`).join('');
- $('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(+b.dataset.q==a){nums=true;$('quiz').hidden=true;draw();App.clear()}else{b.disabled=true;App.say('もういちど かぞえて みよう',st.box?`おおきな はこは、3×3×3で なんこかな？ いまは ${total(goal)}こ あるよ。`:'「ヒント」を おすと、たかさが わかるよ。')}}}
+ $('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(+b.dataset.q==a){nums=true;$('quiz').hidden=true;draw();App.clear()}else{b.disabled=true;App.miss('もういちど かぞえて みよう',st.box?`おおきな はこは、3×3×3で なんこかな？ いまは ${total(goal)}こ あるよ。`:'「ヒント」を おすと、たかさが わかるよ。')}}}
 function go(i,w){halt();m=i;st=STAGES[i];spot=null;nums=false;take=false;pickd=-1;flash=0;rot=0;
  goal=st.map&&parse(st.map);given=st.net?parseNet(st.net):{cells:[],marks:{}};
  on={h:goal?goal.map(r=>r.map(()=>0)):null,c:[],sel:-1,d:{},found:[],tab:'block',...(w?JSON.parse(JSON.stringify(w)):{})};

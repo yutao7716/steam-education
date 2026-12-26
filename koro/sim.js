@@ -46,7 +46,9 @@ function build(st,parts){
   const b=box(p.x,p.y,s[0],s[1],p.a);if(p.k=='tramp')tr.push(b);if(p.k=='fan')fans.push(b);return b});
  /* ドミノどうし・たまとは すべりやすく、台とは すべりにくく */
  const slip=v=>{for(const q of v.pairs)if(movers.includes(q.bodyA.parent)&&movers.includes(q.bodyB.parent)){q.friction=.03;q.frictionStatic=.1}};
- const got=(st.star||[]).map(()=>false);let warped=0;
+ const got=(st.star||[]).map(()=>false),ev=[];let warped=0;
+ /* ev：画面で 音を ならす ための できごと [なまえ, つよさ]。動きの 計算には つかわない */
+ Events.on(e,'collisionStart',v=>{for(const q of v.pairs)for(const b of[q.bodyA,q.bodyB])if((b==ball||b==ball2)&&b.speed>3.5)ev.push(['kon',Math.min(1,b.speed/11)])});
  let n=0,calm=0,inside=0,still=0,won=false;const hops=[],movers=[ball,ball2,...doms].filter(Boolean);
  Events.on(e,'collisionStart',v=>{for(const q of v.pairs)for(const[a,b]of[[q.bodyA,q.bodyB],[q.bodyB,q.bodyA]])if(tr.includes(a)&&(b==ball||b==ball2))hops.push([a,b])});
  Events.on(e,'collisionStart',v=>{for(const q of v.pairs)for(const[a,b]of[[q.bodyA,q.bodyB],[q.bodyB,q.bodyA]])if(cats.includes(a)&&(b==ball||b==ball2))shots.push([a,b])});
@@ -58,13 +60,13 @@ function build(st,parts){
   for(const d of doms){const a=d.angle;if(Math.abs(a)>.05&&Math.abs(a)<1.15)Body.setAngularVelocity(d,d.angularVelocity+Math.sign(a)*.0045)}
   Engine.update(e,1000/60);n++;
   for(const b of saws){const m=.55;if(Math.abs(b.angle)>m){Body.setAngle(b,Math.sign(b.angle)*m);Body.setAngularVelocity(b,0)}}
-  while(hops.length){const[t,b]=hops.pop(),dx=b.position.x-t.position.x,dy=b.position.y-t.position.y;let nx=Math.sin(t.angle),ny=-Math.cos(t.angle);if(dx*nx+dy*ny<0){nx=-nx;ny=-ny}
+  while(hops.length){ev.push(['hop']);const[t,b]=hops.pop(),dx=b.position.x-t.position.x,dy=b.position.y-t.position.y;let nx=Math.sin(t.angle),ny=-Math.cos(t.angle);if(dx*nx+dy*ny<0){nx=-nx;ny=-ny}
    const v=b.velocity,k=v.x*nx+v.y*ny;Body.setVelocity(b,{x:v.x+(13-k)*nx,y:v.y+(13-k)*ny})}
   const g=ball2||ball;
-  while(shots.length){const[c,b]=shots.pop();Body.setPosition(b,{x:c.position.x+Math.cos(c.aim)*48,y:c.position.y+Math.sin(c.aim)*48});Body.setVelocity(b,{x:THROW*Math.cos(c.aim),y:THROW*Math.sin(c.aim)})}
+  while(shots.length){ev.push(['shot']);const[c,b]=shots.pop();Body.setPosition(b,{x:c.position.x+Math.cos(c.aim)*48,y:c.position.y+Math.sin(c.aim)*48});Body.setVelocity(b,{x:THROW*Math.cos(c.aim),y:THROW*Math.sin(c.aim)})}
   /* ほしは どの たまで とっても よい。ワープは はやさを そのままに 出口へ */
-  for(const b of ball2?[ball,ball2]:[ball]){const p=b.position;(st.star||[]).forEach(([x,y],i)=>{if(Math.hypot(p.x-x,p.y-y)<PICK)got[i]=true});
-   if(st.warp&&Math.hypot(p.x-st.warp[0],p.y-st.warp[1])<HOLE){const v={...b.velocity};Body.setPosition(b,{x:st.warp[2],y:st.warp[3]});Body.setVelocity(b,v);warped++}}
+  for(const b of ball2?[ball,ball2]:[ball]){const p=b.position;(st.star||[]).forEach(([x,y],i)=>{if(Math.hypot(p.x-x,p.y-y)<PICK&&!got[i]){got[i]=true;ev.push(['star'])}});
+   if(st.warp&&Math.hypot(p.x-st.warp[0],p.y-st.warp[1])<HOLE){const v={...b.velocity};Body.setPosition(b,{x:st.warp[2],y:st.warp[3]});Body.setVelocity(b,v);warped++;ev.push(['warp'])}}
   if(st.cup){const[x,y]=st.cup,p=g.position;inside=Math.abs(p.x-x)<CUP.w/2-8&&p.y>y-CUP.h+4&&p.y<y?inside+1:0;if(inside>18&&got.every(Boolean))won=true}
   if(st.bell){const[x,y]=st.bell,near=b=>Query.point([b],{x,y}).length||b.vertices.some((v,i)=>{const w=b.vertices[(i+1)%b.vertices.length],l=(w.x-v.x)**2+(w.y-v.y)**2,u=Math.max(0,Math.min(1,((x-v.x)*(w.x-v.x)+(y-v.y)*(w.y-v.y))/l));return Math.hypot(v.x+u*(w.x-v.x)-x,v.y+u*(w.y-v.y)-y)<22});
    if(near(ball)||doms.some(d=>Math.abs(d.angle)>.25&&near(d)))won=true}
@@ -72,7 +74,7 @@ function build(st,parts){
   /* ふりこは ゆれつづけるので、たまが 止まって しばらくしたら おわり */
   calm=bobs.length&&movers.every(b=>b.speed<.03)?calm+1:0;
   return won?'win':inside>60||still>45||calm>240||n>1300||(!ball2&&(ball.position.x<-40||ball.position.x>1040)&&!doms.length)?'end':''}
- return{step,ball,ball2,bodies,got,get warped(){return warped},get n(){return n}}}
+ return{step,ball,ball2,bodies,got,ev,get warped(){return warped},get n(){return n}}}
 const api={ST,SIZE,HOLE,CUP,FLOOR,FAN,ROPE,stand,build};
 if(typeof module!='undefined')module.exports=api;else g.Koro=api;
 })(typeof window=='undefined'?globalThis:window);

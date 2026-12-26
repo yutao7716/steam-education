@@ -13,7 +13,7 @@
 <div class="play"><div class="panel" id="sky"><svg id="board" role="group" aria-label="はしを つくる ところ"></svg></div><div class="panel" id="tray"></div></div>
 <div class="tools"><button class="main" id="run">はしらせる</button><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/shell.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['さんかくの ちから','したから ささえる','うえから ささえる','はしを なおそう','つりばし','おもい トラック','てつの ぼう','ばしょの くふう','ぴったりの かず','はしづくり マスター'];
@@ -78,29 +78,29 @@ function stop(){cancelAnimationFrame(timer);on=false;$('run').textContent='は�
 const deckY=(x,pos)=>{if(x<=0||x>=st.span)return 0;const i=Math.min(st.span-1,x|0),a=at(HASHI.id(i,0),pos)[1],b=at(HASHI.id(i+1,0),pos)[1];return a+(b-a)*(x-i)};
 function run(){if(on){stop();draw();App.say('とめたよ');return}
  sel=null;bad=[];const q=all(),r=HASHI.run(st,q),len=Math.max(...HASHI.CAR[st.car].a.map(a=>a[0])),me=m,t0=performance.now(),gone=new Set(),pops=[];on=true;tray();
- App.say('しゅっぱつ！','みどりは よゆう、きいろは がんばり中、あかは おれそう。');let last=-1;
+ Oto.engine();App.say('しゅっぱつ！','みどりは よゆう、きいろは がんばり中、あかは おれそう。');let last=-1;
  const step=now=>{if(!on||m!=me)return;const s=Math.max(0,now-t0)/1000,x=Math.min(s*1.7,(r.steps.length-1)*.1),i=Math.min(r.steps.length-1,Math.floor(x/.1+1e-6)),F=r.steps[i];
-  while(last<i)for(const j of r.steps[++last].snap){gone.add(j);const e=q[j],a=at(e.a),b=at(e.b);pops.push([(a[0]+b[0])/2,(a[1]+b[1])/2,now])}
+  while(last<i)for(const j of r.steps[++last].snap){gone.add(j);Oto.poki();const e=q[j],a=at(e.a),b=at(e.b);pops.push([(a[0]+b[0])/2,(a[1]+b[1])/2,now])}
   const pos=k=>F.u(k).map(v=>v*2.5),y=deckY(x,pos),yb=deckY(x-len,pos),done=s*1.7>=(r.steps.length-1)*.1;
   draw({pos,f:F.f,gone,pop:pops.filter(p=>now-p[2]<900),car:[x*U,y,Math.atan2(y-yb,len*U)*57.3]});
   if(!done){timer=requestAnimationFrame(step);return}
   if(!r.ok){fall(q,gone,x,len,r,pops);return}
   on=false;tray();const hard=r.most?`いちばん がんばった ぼうは、げんかい 10の うち ${Math.max(1,Math.round(r.most*10))}`:'';
-  if(st.free){App.say('わたれた！ すごい はしだね',`${hard}。つかった ぼうは ${S.q.length}本。`);return}
+  if(st.free){App.yay('わたれた！ すごい はしだね',`${hard}。つかった ぼうは ${S.q.length}本。`);return}
   App.clear();$('say').children[1].textContent+=r.snapped?'（おれた ぼうが あったけど、のこりが ささえたよ）':`（${hard}）`};
  timer=requestAnimationFrame(step)}
 /* くずれる ところ：てんを おもりに して、ぼうの ながさを まもりながら おとす */
 function fall(q,gone,x0,len,r,pops){const me=m,P={},wy=depth()*U+60;for(const[i,n]of N)P[i]={x:n.x*U,y:n.y*U,px:n.x*U,py:n.y*U,fix:n.fix};
  const L=[...Array.from({length:st.span},(_,i)=>[HASHI.id(i,0),HASHI.id(i+1,0)]),...q.filter((_,i)=>!gone.has(i)).map(e=>[e.a,e.b])].map(([a,b])=>[P[a],P[b],Math.hypot(P[a].x-P[b].x,P[a].y-P[b].y)]);
- const used=new Set(L.flatMap(l=>[l[0],l[1]]));let k=0;const nearCar=p=>p.x>x0*U-len*U-70&&p.x<x0*U+70;
+ Oto.fall();const used=new Set(L.flatMap(l=>[l[0],l[1]]));let k=0;const nearCar=p=>p.x>x0*U-len*U-70&&p.x<x0*U+70;
  const step=()=>{if(!on||m!=me)return;for(let t=0;t<2;t++){for(const p of used){if(p.fix)continue;const vx=(p.x-p.px)*.985,v=(p.y-p.py)*.985;p.px=p.x;p.py=p.y;p.x+=vx;p.y+=v+(p.y>wy?-.04:nearCar(p)&&k<60?.32:.12)}
    for(let j=0;j<10;j++)for(const[a,b,l]of L){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,w=(d-l)/d/((a.fix?0:1)+(b.fix?0:1)||1);if(!a.fix){a.x+=dx*w;a.y+=dy*w}if(!b.fix){b.x-=dx*w;b.y-=dy*w}}}
   k++;const pos=i=>[P[i].x/U-N.get(i).x,P[i].y/U-N.get(i).y];
   const cy=Math.min(deckY(x0,pos),wy+50),ang=Math.atan2(cy-Math.min(deckY(x0-len,pos),wy+50),len*U)*57.3;
   draw({pos,gone,car:[x0*U,cy,ang],pop:k<50?pops:[]});if(k<95&&!(CALM&&k>2)){timer=requestAnimationFrame(step);return}
   on=false;bad=[...gone];tray();
-  if(gone.size)App.say('ポキッ！ ぼうが おれちゃった','あかい ぼうに 力が あつまったよ。ちかくに ぼうを ふやして、力を わけよう。');
-  else App.say('ぐにゃり！ かたちが くずれたよ',q.length?'ささえの ない てんや、しかくの ままの ところは ないかな？ さんかくに しよう。':'みちだけだと、つなぎめで まがるよ。ぼうで ささえよう。');
+  if(gone.size)App.miss('ポキッ！ ぼうが おれちゃった','あかい ぼうに 力が あつまったよ。ちかくに ぼうを ふやして、力を わけよう。');
+  else App.miss('ぐにゃり！ かたちが くずれたよ',q.length?'ささえの ない てんや、しかくの ままの ところは ないかな？ さんかくに しよう。':'みちだけだと、つなぎめで まがるよ。ぼうで ささえよう。');
   timer=setTimeout(()=>{if(!on&&m==me&&!drag&&!sel)draw()},1300)};
  timer=requestAnimationFrame(step)}
 /* ---- きょうつう ---- */
