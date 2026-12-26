@@ -1,0 +1,20 @@
+/* もようの はんこ、まんげきょう で つかう 見た目（shell.css の あとに よむ） */
+.play{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+.panel.col{display:flex;flex-direction:column;gap:6px}
+.stage{flex:1 1 0;min-height:0;position:relative}.stage canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;display:block}
+.stage i{position:absolute;right:8px;top:8px;background:#fffaf0;color:var(--ink);font-style:normal;font-weight:800;font-size:14px;border-radius:12px;padding:1px 10px;pointer-events:none}
+.touch{touch-action:none;cursor:pointer}
+.pal{display:flex;gap:5px;flex:none}
+.pal button{flex:1 1 0;max-width:92px;min-height:48px;padding:2px;border-radius:12px;background:#f0e8d6;font-size:13px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;word-break:keep-all}
+.pal button[aria-pressed=true]{background:var(--sun);box-shadow:inset 0 0 0 3px var(--ink)}
+.pal canvas,.pal svg{width:28px;height:28px;display:block;pointer-events:none}
+.pal .ink{width:32px;height:32px;border-radius:50%;border:2px solid var(--ink);pointer-events:none}
+.pal>b{align-self:center;font-size:14px;font-weight:800;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;flex:none}
+.chips li{background:#f0e8d6;border-radius:14px;padding:4px 12px;font-weight:800;font-size:15px}.chips li.ok{background:#bfe8c6}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;padding:12px 20px 20px}
+#shelf div{display:grid;gap:6px}#shelf canvas{width:100%;aspect-ratio:1;border-radius:14px;display:block}#shelf button{border-radius:12px;background:#f0e8d6;padding:0 6px}#shelf .pic{padding:0;background:none}
+#putin{margin:4px 20px;border-radius:16px;background:var(--red);color:#fff;padding:0 22px}#putin+p{margin:4px 20px;font-weight:800}
+/* たてむきは 上に キャンバス、下に どうぐ */
+@media(max-width:700px),(orientation:portrait) and (max-width:900px){.play{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);min-height:640px}}
+@media(max-width:560px){.play{min-height:860px}.pal{flex-wrap:wrap}.pal button{flex:1 0 44px}}
