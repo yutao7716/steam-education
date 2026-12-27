@@ -5,7 +5,7 @@
 <title>つみきと てんかいず</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
-<link rel="stylesheet" href="../kyotsu/shell.css">
+<link rel="stylesheet" href="../kyotsu/shell.css?v=2">
 <style>:root{--bg:#2f7d5b;--dk:#1b5a3e}#board [data-c],#board [data-i]{cursor:pointer}
 #quiz{position:absolute;inset:auto 0 14px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;pointer-events:none}#quiz>*{pointer-events:auto}#quiz p{background:var(--ink);color:#fff;border-radius:18px;padding:15px 18px;margin:0;font-weight:800;font-size:20px}#quiz button{width:68px;height:60px;border-radius:18px;background:var(--sun);font-size:26px;box-shadow:0 4px 0 #c99a00}
 #tray{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);overflow:hidden;align-content:stretch}
@@ -19,7 +19,7 @@
 <div class="play"><div class="panel"><svg id="board" role="group" aria-label="つくえ"></svg><div id="quiz" hidden></div></div><div class="panel" id="tray"></div></div>
 <div class="tools"><button id="fold" class="main">おる</button><button id="turn">まわす</button><button id="mode" aria-pressed="false">とる</button><button id="swap">てんかいずへ</button><button id="hint">ヒント</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="sim.js"></script><script src="stages.js"></script>
+<link rel="stylesheet" href="../kyotsu/small.css"><script src="../kyotsu/hito.js"></script><script src="../kyotsu/oto.js?v=2"></script><script src="../kyotsu/shell.js?v=3"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['おなじ かたちに つもう','つみきは いくつ？','はこを ひらくと','まえと うえから','むかいあう めん',
@@ -139,7 +139,7 @@ $('board').addEventListener('click',e=>{if(busy)return;const g=e.target.closest(
  App.keep(on);draw();check()});
 $('turn').onclick=()=>{rot=(rot+1)%4;draw()};$('mode').onclick=()=>{take=!take;draw();App.say(take?'とりたい つみきを タッチしよう':'つみたい ばしょを タッチしよう')};
 $('swap').onclick=()=>{halt();on.tab=on.tab=='net'?'block':'net';App.keep(on);draw();begin()};
-$('clear').onclick=()=>{halt();if(st.k=='free'){on={...on,h:on.h.map(r=>r.map(()=>0)),c:[]};App.keep(on);draw();begin()}else App.reset()};
+$('clear').onclick=()=>{halt();if(st.k=='free'){if(!Hito.sure($('clear')))return;on={...on,h:on.h.map(r=>r.map(()=>0)),c:[]};App.keep(on);draw();begin()}else App.reset()};
 /* おてほんの とおりで なくても、あと すこしで できる ばしょを ひからせる */
 $('hint').onclick=()=>{if(busy)return;if(ang){App.say('さきに「ひらく」を おそう');return}
  if(st.k=='count'){nums=true;draw();App.say('ヒント：うえの すうじは、その ばしょの たかさ','ぜんぶ たすと いくつかな？');return}

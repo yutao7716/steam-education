@@ -8,6 +8,7 @@ function Shell({key,title,ranks,stages,go}){
  try{const g=JSON.parse(localStorage.getItem(key));if(g?.players?.length==2){A=g;
   /* ステージが ふえて「じゆうに つくる」の ばんごうが かわったら、作品も うつす（n が ない きろくは 12ステージの ころ） */
   const was=g.n??12;if(was!=FREE)for(const q of g.players){if(q.work[was]){q.work[FREE]=q.work[was];delete q.work[was]}if(q.m==was)q.m=FREE}g.n=FREE}}catch{}
+ A.p=Hito.p;
  let P=A.players[A.p];
  document.querySelector('main').insertAdjacentHTML('afterbegin',`<header><h1>${title}</h1><div id="who"></div><button id="open">ステージを えらぶ</button></header><div class="now"><p id="goal"></p><div id="dots"></div></div>`);
  document.querySelector('.play').insertAdjacentHTML('afterend','<div id="say" role="status"><b></b><span></span><button id="next" hidden>つぎへ</button></div>');
@@ -26,14 +27,15 @@ function Shell({key,title,ranks,stages,go}){
  function start(m){P.m=m;save();head();quiet=true;try{go(m,P.work[m])}finally{quiet=false}if(P.done.includes(m))say(`ステージ${m+1} クリアずみ`,stages[m].l,true,true)}
  $('open').onclick=()=>{$('mapd').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('mapd').close();
  document.addEventListener('click',e=>{const m=e.target.closest('button[data-m]');if(m){$('mapd').close();start(+m.dataset.m);return}
-  const p=e.target.closest('button[data-p]');if(p){A.p=+p.dataset.p;P=A.players[A.p];start(P.m)}});
+  const p=e.target.closest('button[data-p]');if(p){Hito.p=A.p=+p.dataset.p;P=A.players[A.p];start(P.m)}});
  $('next').onclick=()=>start(Math.min(P.m+1,FREE));
  return{FREE,say,
   /* けっかの 音つき：yay=うまくいった、miss=もう いちど */
   yay(...a){if(!quiet)window.Oto?.yay();say(...a)},miss(...a){if(!quiet)window.Oto?.miss();say(...a)},
   start:()=>start(P.m),
   keep(w){P.work[P.m]=w;save()},
-  reset(){delete P.work[P.m];start(P.m)},
+  /* 「もどす」では もどらないので、つくったものが あるときは たしかめる */
+  reset(){if(P.work[P.m]&&!Hito.sure($('clear')))return;delete P.work[P.m];start(P.m)},
   clear(){const first=!P.done.includes(P.m),k=P.m/3|0;if(first)P.done.push(P.m);save();head();if(!quiet)first&&all(k)?window.Oto?.rank():window.Oto?.goal();
    say(first&&all(k)?`ランク${k+1} クリア！ バッジを ゲット！`:`ステージ${P.m+1} クリア！`,stages[P.m].l,true,true)}}
 }

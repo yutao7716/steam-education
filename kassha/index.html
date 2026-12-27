@@ -5,7 +5,7 @@
 <title>かっしゃ クレーン</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
-<link rel="stylesheet" href="../kyotsu/shell.css">
+<link rel="stylesheet" href="../kyotsu/shell.css?v=2">
 <style>:root{--bg:#c06a00;--dk:#7d4300}.spot{cursor:pointer}#board text{pointer-events:none}@media(min-width:701px) and (orientation:landscape){#tray{grid-template-columns:minmax(0,1fr);grid-auto-rows:98px}}</style>
 </head>
 <body>
@@ -13,7 +13,7 @@
 <div class="play"><div class="panel"><svg id="board" viewBox="80 0 900 480" role="group" aria-label="かっしゃと にもつ"></svg></div><div class="panel" id="tray"></div></div>
 <div class="tools"><button class="main" id="run">ひっぱる</button><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="sim.js"></script><script src="stages.js"></script>
+<link rel="stylesheet" href="../kyotsu/small.css"><script src="../kyotsu/hito.js"></script><script src="../kyotsu/oto.js?v=2"></script><script src="../kyotsu/shell.js?v=3"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['うえの かっしゃ','うごく かっしゃ','くみあわせる','わけて ささえる','ひもの ながさ','4本 5本の ひも','かっしゃの おもさ','のぼる ゴンドラ','おもりと かっしゃ','かっしゃ マスター'];

@@ -5,7 +5,7 @@
 <title>くるくる まんげきょう</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
-<link rel="stylesheet" href="../kyotsu/shell.css"><link rel="stylesheet" href="../kyotsu/art.css">
+<link rel="stylesheet" href="../kyotsu/shell.css?v=2"><link rel="stylesheet" href="../kyotsu/art.css?v=2">
 <style>:root{--bg:#6b3fa0;--dk:#432469}@media(min-width:701px) and (orientation:landscape),(min-width:901px){.play{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}#say{min-height:58px}#rule{display:flex;gap:8px;flex:none}#rule .pal{flex:1 1 auto}#rule .pal button{flex:1 0 41px}#mirs button{padding:0 6px}.make #rule{flex-direction:column}#model{cursor:zoom-in;touch-action:none}#side.make{justify-content:center;gap:10px}</style>
 </head>
 <body>
@@ -17,7 +17,7 @@
 </div>
 <div class="tools"><button class="main" id="run"></button><button id="hint">ヒント</button><button id="spin">まわす</button><button id="rain">ぱらぱら</button><button id="undo">もどす</button><button id="clear">はじめから</button><button id="album">アルバム</button></div>
 </main>
-<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="../kyotsu/art.js"></script><script src="sim.js"></script><script src="stages.js"></script>
+<link rel="stylesheet" href="../kyotsu/small.css"><script src="../kyotsu/hito.js"></script><script src="../kyotsu/oto.js?v=2"></script><script src="../kyotsu/shell.js?v=3"></script><script src="../kyotsu/art.js"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['はじめての まんげきょう','かがみの かず','かけらを くみあわせる','むきを かえる','わを まわす','うつす？ まわす？','ゆきの けっしょう','ステンドグラス','わの きんこ','まんげきょう マスター'];
@@ -112,7 +112,7 @@ $('run').onclick=()=>{if(!goal){stop();draw();const q=checks(st.need,TESTS,s).fi
  if(s.k!=goal.k)App.miss('くりかえしの かずは？','おてほんで、おなじ かたちが なんかい でてくるか かぞえよう。');
  else if(s.mir!=goal.mir)App.miss('かがみかな？ まわすだけかな？','となりの かけらと、かたむきを くらべよう。');
  else{const A=KALE.full(s),B=KALE.full(goal),bad=[0,1,2,3].filter(r=>[...B].some(x=>x[0]==r&&!A.has(x))||[...A].some(x=>x[0]==r&&!B.has(x)));
-  App.miss(bad.length==1?'おしい！ あと 1か所':'まだ ちがう ところが あるよ',bad.includes(0)?'まんなかを 見てみよう。':`${['','いちばん うちがわ','まんなかの わ','いちばん 外がわ'][bad[0]]}を 見てみよう。`)}};
+  App.miss(bad.length==1?'おしい！ あと 1かしょ':'まだ ちがう ところが あるよ',bad.includes(0)?'まんなかを 見てみよう。':`${['','いちばん うちがわ','まんなかの わ','いちばん 外がわ'][bad[0]]}を 見てみよう。`)}};
 $('hint').onclick=()=>{if(KALE.same(s,goal)){App.say('もう できているよ');return}
  if(s.k!=goal.k){App.say('ヒント',`くりかえしは「${goal.k}」だよ。`);return}if(s.mir!=goal.mir){App.say('ヒント',`「${goal.mir?'かがみ':'まわすだけ'}」を えらぼう。`);return}
  if(st.turn){const r=[1,2,3].find(r=>s.items.some((q,i)=>q.r==r&&q.j%4!=goal.items[i].j%4));flash({ring:r});App.say('ヒント','ひかっている わを まわしてみよう。');return}

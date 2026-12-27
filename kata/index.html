@@ -38,11 +38,12 @@ dialog::backdrop{background:rgba(30,12,50,.7)}
 .free{padding:12px 20px 18px;border-top:2px solid #eadcf3}.free button{width:100%;border-radius:16px;background:var(--ink);color:#fff}
 .play{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
 #tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));grid-auto-rows:92px;gap:8px;overflow-y:auto;align-content:start}
+@keyframes hint{50%{opacity:.15}}.hint{animation:hint .8s ease-in-out infinite}
 #tray.many{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));grid-auto-rows:82px}
 #tray button{background:#efe6fb;border-radius:14px;padding:4px;position:relative;touch-action:none}
 #tray button[aria-pressed=true]{background:var(--sun)}
 #tray svg{width:100%;height:100%;pointer-events:none}
-#tray small{position:absolute;right:6px;bottom:2px;font-weight:800;font-size:13px;pointer-events:none}
+#tray small{position:absolute;right:6px;bottom:2px;font-weight:800;font-size:15px;pointer-events:none}
 @media(max-width:700px),(orientation:portrait) and (max-width:900px){.play{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.3fr) minmax(0,1fr);min-height:520px}}
 </style>
 </head>
@@ -52,10 +53,10 @@ dialog::backdrop{background:rgba(30,12,50,.7)}
 <div class="now"><p id="goal"></p><div id="dots"></div></div>
 <div class="play"><div class="panel"><svg id="board" role="group" aria-label="わく"></svg></div><div class="panel" id="tray"></div></div>
 <div id="say" role="status"><b></b><span></span><button id="next" hidden>つぎへ</button></div>
-<div class="tools"><button id="left" tabindex="-1" style="pointer-events:none"></button><button id="turn">まわす</button><button id="flip">うらがえす</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
+<div class="tools"><button id="left" tabindex="-1" style="pointer-events:none"></button><button id="turn">まわす</button><button id="hint">ヒント</button><button id="flip">うらがえす</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
 <dialog id="mapd"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="30">じゆうに つくる</button></div></dialog>
-<script src="../kyotsu/oto.js"></script>
+<link rel="stylesheet" href="../kyotsu/small.css"><script src="../kyotsu/hito.js"></script><script src="../kyotsu/oto.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),KEY='kata-puzzle-v1',FREE=30;
@@ -64,6 +65,7 @@ let A={v:1,n:FREE,p:0,players:[fresh(),fresh()]};
 try{const g=JSON.parse(localStorage.getItem(KEY));if(g?.players?.length==2)A={n:12,...g}}catch{}
 /* ステージが ふえて「じゆうに つくる」の ばんごうが かわったら、作品も うつす */
 {const was=A.n??12;if(was!=FREE)for(const q of A.players){if(q.work[was]){q.work[FREE]=q.work[was];delete q.work[was]}if(q.m==was)q.m=FREE}A.n=FREE}
+A.p=Hito.p;
 let P=A.players[A.p];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
 const free=i=>i==FREE||i==0||P.done.includes(i)||P.done.includes(i-1);
@@ -79,7 +81,7 @@ function clear(){const first=!P.done.includes(P.m);if(first)P.done.push(P.m);sav
  speak('on',first&&all?`ランク${k+1} クリア！ バッジを ゲット！`:`ステージ${P.m+1} クリア！`,ST[P.m].l,true)}
 $('open').onclick=()=>{$('mapd').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('mapd').close();
 document.addEventListener('click',e=>{const m=e.target.closest('button[data-m]');if(m){$('mapd').close();go(+m.dataset.m);return}
- const p=e.target.closest('button[data-p]');if(p){A.p=+p.dataset.p;P=A.players[A.p];go(P.m)}});
+ const p=e.target.closest('button[data-p]');if(p){Hito.p=A.p=+p.dataset.p;P=A.players[A.p];go(P.m)}});
 $('next').onclick=()=>go(P.m+1<FREE?P.m+1:FREE);
 const RANKS=['はめて みよう','まわして はめる','いろいろな かたち','うらがえし',
  '5×5の せかい','えを つくる','もっと おおきく','あなと でこぼこ','ひろい パズル','かたち マスター'];
@@ -119,10 +121,10 @@ S('かたち マスター しけん','10この かたちで 7×7。いそがず 
 const COL=['#e2382b','#2b6fd6','#f59a1b','#1f9e6e','#b0399a','#7b4fc4','#c9a200','#0c7f93','#7a4a24','#5c6b78'];
 const norm=c=>{const x=Math.min(...c.map(p=>p[0])),y=Math.min(...c.map(p=>p[1]));return c.map(p=>[p[0]-x,p[1]-y]).sort((a,b)=>a[1]-b[1]||a[0]-b[0])};
 const rot=c=>norm(c.map(([x,y])=>[-y,x])),flip=c=>norm(c.map(([x,y])=>[-x,y]));
-let pieces,cellsOfBoard,W,H,sel=0,hist=[],ghost=null,drag=null;
+let pieces,goalCells,cellsOfBoard,W,H,sel=0,hist=[],ghost=null,drag=null;
 function build(m){const s=ST[m];H=s.map.length;W=s.map[0].length;cellsOfBoard=new Set();const by={};
  s.map.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch=='.')return;cellsOfBoard.add(x+','+y);if(ch!='?')(by[ch]||=[]).push([x,y])}));
- let list=Object.keys(by).sort().map(k=>norm(by[k]));
+ goalCells=Object.keys(by).sort().map(k=>by[k]);let list=goalCells.map(norm);
  if(m==FREE)list=['AAAA','AAA/A..','AAA/.A.','AA./.AA','AA/AA','AAA/A..','AA/A.','AAA'].map(d=>norm(d.split('/').flatMap((r,y)=>[...r].flatMap((ch,x)=>ch=='A'?[[x,y]]:[]))));
  // ランク2・3は まわした むき、ランク4は うらがえした むき、ランク5からは まざった むきで くばる
  return list.map((c,i)=>{const k=m/3|0;if(m<FREE&&k>0){if(k==3||k>3&&i%2)c=flip(c);for(let n=0;n<1+i%3;n++)c=rot(c)}return{c,at:null}})}
@@ -147,7 +149,7 @@ const snap=()=>pieces.map(p=>({c:p.c,at:p.at}));
 const keep=()=>{P.work[P.m]=snap();save()};
 const first=()=>Math.max(0,pieces.findIndex(p=>!p.at));
 function go(m){P.m=m;pieces=build(m);const w=P.work[m];if(w&&w.length==pieces.length)pieces=w.map(p=>({c:p.c,at:p.at}));sel=first();hist=[];ghost=null;head();draw();
- $('flip').hidden=m<9;
+ $('flip').hidden=m<9;$('hint').hidden=m==FREE;
  P.done.includes(m)?speak('on',`ステージ${m+1} クリアずみ`,ST[m].l,true):speak('','かたちを えらんで、わくに おこう','おいた かたちは、タッチすると もどるよ。ゆびで ひっぱっても おける。')}
 function place(at){hist.push(snap());pieces[sel].at=at;ghost=null;sel=first();keep();
  const full=taken(-1).size==cellsOfBoard.size;draw();if(full&&P.m<FREE)clear();else if(full){Oto.yay();speak('on','ぜんぶ うまった！',`${W}×${H}＝${W*H}マスの もようが できたね。`)}}
@@ -164,8 +166,18 @@ addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(d.mov
 addEventListener('pointercancel',()=>{drag=null;ghost=null;draw()});
 $('turn').onclick=()=>{pieces[sel].c=rot(pieces[sel].c);keep();draw()};
 $('flip').onclick=()=>{pieces[sel].c=flip(pieces[sel].c);keep();draw()};
+/* ヒント：こたえの とおりに おけていない かたちを 1つ えらんで、おく ばしょと むきを ひからせる */
+$('hint').onclick=()=>{const str=c=>c.map(String).sort().join(' '),now=p=>p.at?str(p.c.map(([x,y])=>[x+p.at[0],y+p.at[1]])):'';
+ const ok=new Set(pieces.map(now)),bad=pieces.map((p,i)=>i).filter(i=>!ok.has(str(goalCells[i])));if(!bad.length)return;
+ const i=bad.find(i=>!pieces[i].at)??bad[0],want=goalCells[i],keys=want.map(String),w=norm(want),x0=Math.min(...want.map(p=>p[0])),y0=Math.min(...want.map(p=>p[1]));
+ const block=pieces.some((p,j)=>j!=i&&p.at&&p.c.some(([x,y])=>keys.includes((x+p.at[0])+','+(y+p.at[1]))));
+ sel=i;ghost=null;draw();
+ $('board').insertAdjacentHTML('beforeend',`<g class="hint" pointer-events="none">${squares(w,[x0,y0],COL[i%COL.length],'fill-opacity=".55" stroke="#22304a" stroke-width="7"')}</g>`);
+ $('tray').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+ const same=c=>str(norm(c))==str(w),turned=[1,2,3].some(n=>{let c=pieces[i].c;while(n--)c=rot(c);return same(c)});
+ speak('','ヒント',block||pieces[i].at?'ひかっている ところの かたちを タッチして、いちど はずそう。':same(pieces[i].c)?'きいろい わくの かたちを、ひかっている ところに おこう。':turned?'きいろい わくの かたちを「まわす」で おなじ むきに してから、ひかっている ところへ。':'きいろい わくの かたちは「うらがえす」と はまるよ。')};
 $('undo').onclick=()=>{const b=hist.pop();if(b){pieces=b;sel=first();keep();draw()}};
-$('clear').onclick=()=>{delete P.work[P.m];save();go(P.m)};
+$('clear').onclick=()=>{if(P.work[P.m]?.some(p=>p.at)&&!Hito.sure($('clear')))return;delete P.work[P.m];save();go(P.m)};
 go(P.m);
 }
 </script>

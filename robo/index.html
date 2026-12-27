@@ -40,19 +40,20 @@ h1{font-size:clamp(22px,3vw,32px);line-height:1.1;margin:0;font-weight:800;flex:
 .lane+.lane{margin-top:10px}
 .lane h3{margin:0 0 4px;font-size:16px;font-weight:800;display:flex;justify-content:space-between}
 .list{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-height:54px}
-.chip{display:grid;justify-items:center;align-content:center;width:58px;height:54px;min-height:0;padding:2px;border-radius:13px;color:#fff;font-size:13px;line-height:1.1;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.chip{display:grid;justify-items:center;align-content:center;width:58px;height:54px;min-height:0;padding:2px;border-radius:13px;color:#fff;font-size:14px;line-height:1.1;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
 .chip svg{width:28px;height:28px}
 .k-f{background:#1f9e6e}.k-r{background:#d9680f}.k-l{background:#b0399a}.k-w{background:#c42a4b}.k-rep,.k-till{background:#6b46c1}.k-if{background:#0c7f93}
 .box{border-radius:15px;padding:5px;color:#fff;max-width:100%}.box>.head{display:flex;align-items:center;gap:5px;font-weight:800;font-size:15px;flex-wrap:wrap}
 .head button{background:rgba(255,255,255,.24);border-radius:11px;min-height:44px;min-width:44px;padding:0 9px;font-size:15px}
 .box .list{background:rgba(255,255,255,.27);border-radius:12px;padding:5px;margin-top:4px;min-width:74px}
-.box small{display:block;font-weight:800;font-size:13px;margin-top:4px}
+.box small{display:block;font-weight:800;font-size:14px;margin-top:4px}
 .sel{outline:4px solid var(--sun);outline-offset:1px}.hot{outline:4px solid var(--red);outline-offset:1px}
-.slot{width:26px;height:50px;min-height:0;padding:0;border-radius:10px;background:transparent;border:3px dashed #94a9cb;color:#5a6f92;font-size:18px;line-height:1}
+.guide{animation:gd .8s ease-in-out infinite}@keyframes gd{50%{box-shadow:0 0 0 6px var(--red);transform:scale(1.06)}}
+.slot{width:30px;height:50px;min-height:0;padding:0;border-radius:10px;background:transparent;border:3px dashed #94a9cb;color:#5a6f92;font-size:18px;line-height:1}
 .box .slot{border-color:#fff;color:#fff}
-.slot.on{background:var(--sun);border-style:solid;border-color:#c79300;color:var(--ink);width:40px}
+.slot.on{background:var(--sun);border-style:solid;border-color:#c79300;color:var(--ink);width:48px}
 #pal{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;background:#dbe7f8}
-#pal .chip{width:auto;flex:1 1 72px;max-width:96px;height:62px;font-size:13px;letter-spacing:-.03em;white-space:nowrap}
+#pal .chip{width:auto;flex:1 1 72px;max-width:96px;height:62px;font-size:14px;letter-spacing:-.03em;white-space:nowrap}
 .edit{display:flex;gap:6px;padding:0 10px 9px;background:#dbe7f8}.edit button{flex:1 1 0;background:#fff;border-radius:13px;min-height:44px;padding:0 4px;font-size:16px}
 @media(max-width:700px),(max-width:900px) and (orientation:portrait){.play{grid-template-columns:minmax(0,1fr)}#map{min-height:max(250px,34vh)}}
 #say{border-radius:18px;padding:9px 18px;background:var(--dk);min-height:68px;display:grid;align-content:center;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;margin-top:4px}
@@ -64,7 +65,7 @@ h1{font-size:clamp(22px,3vw,32px);line-height:1.1;margin:0;font-weight:800;flex:
 <div class="play"><div id="map"><svg id="board" role="group" aria-label="めいろ"></svg></div>
 <div class="code"><div id="prog"></div><div id="pal" role="group" aria-label="めいれいブロック"></div><div class="edit"><button id="mvl">← ずらす</button><button id="mvr">ずらす →</button><button id="del">けす</button><button id="undo">もどす</button></div></div></div>
 <div id="say" role="status"><b></b><span></span><button id="next" hidden>つぎへ</button></div>
-<div class="tools"><button id="run">スタート</button><button id="step">1つずつ</button><button id="speed"></button><button id="clear">はじめから</button></div>
+<div class="tools"><button id="run">スタート</button><button id="step">1つずつ</button><button id="hint">ヒント</button><button id="speed"></button><button id="clear">はじめから</button></div>
 </main>
 <style>
 dialog{border:0;padding:0;margin:auto;width:min(700px,calc(100% - 24px));max-height:calc(100% - 24px);border-radius:24px;background:var(--card);color:var(--ink);overflow:auto}
@@ -94,7 +95,7 @@ h1{font-size:clamp(22px,3vw,28px)}
 #say{min-height:56px;padding:6px 16px;margin-top:2px}#say b{font-size:18px}#say span{font-size:15px}
 }
 </style>
-<script src="../kyotsu/oto.js"></script><script src="sim.js"></script>
+<link rel="stylesheet" href="../kyotsu/small.css"><script src="../kyotsu/hito.js"></script><script src="../kyotsu/oto.js?v=2"></script><script src="sim.js"></script><script src="sol.js"></script>
 <script>
 {
 const {ST,world,run,won,count,DX,DY}=Robo,$=i=>document.getElementById(i),KEY='robo-meirei-v1',FREE=ST.length-1;
@@ -128,7 +129,7 @@ function code(){const t=st(),max=t.max,n=used(),hasW=t.p.includes('w');
  $('prog').innerHTML=`<section class="lane"><h3><span>めいれい</span><span>ブロック ${n} / ${max}</span></h3>${listOf(G.main,'main')}</section>`+(hasW?`<section class="lane"><h3><span>わざの なかみ</span></h3>${listOf(G.waza,'waza')}</section>`:'');
  $('pal').innerHTML=[...t.p].map(k=>`<button class="chip k-${k}" data-k="${k}" ${live||n>=max||(k=='w'&&inWaza(cur.in))?'disabled':''}>${ic(k)}${NAME[k]}</button>`).join('');
  const w=sel&&locate(sel);$('mvl').disabled=!!live||!w||w.i==0;$('mvr').disabled=!!live||!w||w.i==w.l.length-1;$('del').disabled=!!live||!w;$('undo').disabled=!!live||!hist.length;
- $('clear').disabled=!!live&&!live.stop;$('run').textContent=live?(live.stop?'もういちど':'とめる'):'スタート';$('step').disabled=!!live&&(!live.step||live.stop);$('speed').textContent=A.fast?'はやさ：はやい':'はやさ：ふつう';
+ $('clear').disabled=!!live&&!live.stop;$('run').textContent=live?(live.stop?'もういちど':'とめる'):'スタート';$('hint').hidden=P.m==FREE;$('hint').disabled=!!live&&!live.stop;$('step').disabled=!!live&&(!live.step||live.stop);$('speed').textContent=A.fast?'はやさ：はやい':'はやさ：ふつう';
  $('prog').querySelector('.hot,.sel,.slot.on')?.scrollIntoView({block:'nearest'})}
 
 /* めいろ */
@@ -185,17 +186,31 @@ $('undo').onclick=()=>{[G,cur,sel]=JSON.parse(hist.pop());save();code()};
 $('clear').onclick=()=>{if(live)stop();change(()=>{G=blank();cur={in:'main',i:0};sel=0});intro()};
 $('run').onclick=()=>{if(live&&!live.stop){stop();intro();return}stop(true);begin(false);code();timer=setTimeout(tick,250)};
 $('step').onclick=()=>{if(!live)begin(true);tick()};
+/* ヒント：こたえの 1つと まえから くらべて、さいしょに ちがう ところを 1つだけ おしえる */
+$('hint').onclick=()=>{if(live)stop();const sol=Robo.SOL[P.m],say=t=>speak('','ヒント',t);
+ const diff=(L,T,key)=>{for(let i=0;i<Math.max(L.length,T.length);i++){const q=L[i],s=T[i];
+   if(!q||!s||q.k!=s.k||q.n!=s.n||q.c!=s.c)return{q,s,key,i};
+   const d=s.b&&(diff(q.b,s.b,q.id+'b')||s.e&&diff(q.e,s.e,q.id+'e'));if(d)return d}};
+ const d=diff(G.main,sol.main,'main')||diff(G.waza,sol.waza,'waza');
+ if(!d){say('ならべかたは ばっちり！「スタート」を おしてみよう。');return}
+ const{q,s,key,i}=d;cur={in:key,i};sel=q?.id||0;code();
+ const glow=e=>e?.classList.add('guide'),pal=k=>glow($('pal').querySelector(`[data-k="${k}"]`));
+ if(!s){glow($('del'));say('きいろい わくの ブロックは いらないみたい。「けす」を おそう。');return}
+ if(q&&q.k==s.k){if(s.n){glow($('prog').querySelector(`[data-n="${s.n>q.n?1:-1}"][data-id="${q.id}"]`));say(`くりかえしを「${s.n}かい」に かえよう。`)}
+  else{glow($('prog').querySelector(`[data-c="${q.id}"]`));say(`「もし」の しらべる むきを「${COND[s.c]}」に かえよう。むきの ところを タッチしてね。`)}return}
+ if(used()>=st().max){glow($('del'));say(`ブロックが いっぱい。きいろい わくの ブロックを「けす」と、「${NAME[s.k]}」を いれられるよ。`);return}
+ pal(s.k);say(`きいろい「＋」の ところに「${NAME[s.k]}」を いれよう。${key=='waza'?'ここは わざの なかみだよ。':''}`)};
 $('speed').onclick=()=>{A.fast=!A.fast;save();code()};
 const paint=g=>{stop(true);const x=+g.dataset.x,y=+g.dataset.y,m=mapOf().map(r=>[...r]);m[y][x]={'#':'.','.':'b',b:'#'}[m[y][x]];P.map=m.map(r=>r.join(''));reset();code();intro();save();return[x,y]};
 $('board').addEventListener('click',e=>{const g=e.target.closest('[data-x]');if(g)paint(g)});
 $('board').addEventListener('keydown',e=>{const g=e.target.closest('[data-x]');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();const[x,y]=paint(g);$('board').querySelector(`[data-x="${x}"][data-y="${y}"]`)?.focus()}});
 const pick=e=>{const b=e.target.closest('[data-m]');if(b){$('mapd').close();go(+b.dataset.m)}};
 $('dots').addEventListener('click',pick);$('mapd').addEventListener('click',pick);$('open').onclick=()=>{$('mapd').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('mapd').close();$('next').onclick=$('upok').onclick=next;
-$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){A.p=+b.dataset.p;P=A.players[A.p];go(P.m)}});
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){Hito.p=A.p=+b.dataset.p;P=A.players[A.p];go(P.m)}});
 const boot=d=>{let g=d?.players?d:null;if(!g)try{g=JSON.parse(localStorage.getItem(KEY))}catch{}if(g?.players?.length==2)A={n:16,...g};
  /* ステージが ふえて「じゆうに つくる」の ばんごうが かわったら、作品も うつす */
  {const was=A.n??16;if(was!=FREE)for(const q of A.players){if(q.progs[was]){q.progs[FREE]=q.progs[was];delete q.progs[was]}if(q.m==was)q.m=FREE}A.n=FREE}
- P=A.players[A.p];go(P.m)};
+ A.p=Hito.p;P=A.players[A.p];go(P.m)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>A);hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script>

@@ -33,17 +33,17 @@ header p{margin:6px 0 0;font-weight:800;font-size:clamp(17px,2.1vw,22px)}
 .puff{animation:puff 4s ease-out infinite;transform-box:fill-box;transform-origin:center;opacity:0}@keyframes puff{0%{opacity:0;transform:scale(.3)}15%{opacity:1}100%{opacity:0;transform:translate(150px,-120px) scale(1.7)}}
 .bob{animation:bob 2.2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-7px)}}
 .cloud{animation:cl 40s linear infinite alternate}@keyframes cl{to{transform:translateX(70px)}}
-footer{flex:1 0 18px;background:var(--ground);display:grid;place-items:center;padding:4px 16px;margin-top:-1px}
-footer p{margin:0;font-weight:800}
+footer{flex:1 0 18px;background:var(--ground);display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:8px 14px;padding:4px 16px 8px;margin-top:-1px}
+#who{display:flex;gap:10px}#who button,#mute{border-radius:24px;padding:0 18px;background:#fff6dd}#who button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:0 0 0 4px #fff}
 /* 高さの 小さい 画面でも 1画面に おさめる */
-@media (max-height:760px){header{padding-top:8px}h1{font-size:clamp(30px,6.5vh,52px)}header p{font-size:17px;margin-top:2px}#scene{max-height:calc(100vh - 150px)}}
+@media (max-height:760px){header{padding-top:8px}h1{font-size:clamp(30px,6.5vh,52px)}header p{font-size:17px;margin-top:2px}#scene{max-height:calc(100vh - 170px)}}
 </style>
 </head>
 <body>
 <main>
 <header><h1>スチームとっきゅう</h1><p>どの くるまに のる？ すきな もじを タッチしてね</p></header>
 <div id="track"><svg id="scene" viewBox="0 0 1200 560" role="group" aria-label="5つの くるまを ひく きかんしゃ"></svg></div>
-<footer><p id="badges"></p></footer>
+<footer><div id="who" role="group" aria-label="あそぶ ひと"></div><button id="mute"></button></footer>
 </main>
 <style>
 dialog{border:0;padding:0;margin:auto;width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px);border-radius:28px;background:var(--card);color:var(--ink);overflow:auto}
@@ -59,10 +59,13 @@ dialog::backdrop{background:rgba(20,45,70,.65)}
 @media(max-width:560px){.app{grid-template-columns:minmax(0,1fr)}.top b{font-size:56px}.top h2{font-size:23px}.top{gap:6px 12px}}
 #play{position:fixed;inset:0;display:none;flex-direction:column;background:var(--ink);z-index:5}
 #play.on{display:flex}#play iframe{border:0;width:100%;flex:1 1 0;min-height:0;display:block}
-.bar{display:flex;align-items:center;gap:14px;padding:4px 12px}.bar button{background:#fff;border-radius:16px;padding:0 18px;min-height:44px}.bar span{color:#fff;font-weight:800}
+.bar{display:flex;align-items:center;gap:14px;padding:4px 12px}.bar button{background:#fff;border-radius:16px;padding:0 18px;min-height:44px}.bar span{color:#fff;font-weight:800;flex:1 1 0}.bar .m{padding:0 14px;flex:none}
+.app i{font-style:normal;font-weight:800;display:inline-block;margin-left:10px;white-space:nowrap}
+@media(max-width:560px){h1{font-size:30px}footer{padding:4px 8px 8px}#who{gap:6px}#who button{padding:0 10px;font-size:14px;white-space:nowrap}.app em{padding:4px 12px;font-size:15px}.app i{font-size:14px;margin-left:8px}.app{grid-template-columns:96px minmax(0,1fr);padding:10px;gap:6px 12px}.app h3{font-size:19px}.app p{font-size:15px;line-height:1.35;margin:2px 0 6px}#apps{padding:12px;gap:10px}.bar{padding:4px 8px;gap:8px}.bar button{padding:0 12px}.bar span{font-size:15px;line-height:1.2}}
 </style>
 <dialog id="car" aria-labelledby="cn"><div class="top" id="ct"><b id="cl"></b><div><h2 id="cn"></h2><p id="cd"></p></div><button id="shut">とじる</button></div><div id="apps"></div></dialog>
-<section id="play" aria-label="アプリ"><div class="bar"><button id="home">えきに もどる</button><span id="pn"></span></div></section>
+<section id="play" aria-label="アプリ"><div class="bar"><button id="home">えきに もどる</button><span id="pn"></span><button class="m" id="mute2"></button></div></section>
+<script src="kyotsu/hito.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),K='#22304a';
@@ -134,10 +137,12 @@ $('scene').innerHTML=s;
 
 const badge=(a,p)=>{const q=get(a.key)?.players?.[p];return q?Array.from({length:a.n},(_,r)=>Array.from({length:a.per},(_,k)=>r*a.per+k).every(i=>q.done?.includes(i))).filter(Boolean).length:0};
 const played=Object.values(APPS).filter(a=>a.src);
-function badges(){const t=[0,1].map(p=>played.reduce((n,a)=>n+badge(a,p),0)),all=played.reduce((n,a)=>n+a.n,0);$('badges').textContent=`あつめた バッジ　1ばんさん ${t[0]}こ　2ばんさん ${t[1]}こ（ぜんぶで ${all}こ）`}
+/* あそぶ ひとを ここで えらぶと、どの ゲームも その ひとの きろくで はじまる */
+function badges(){$('who').innerHTML=[0,1].map(p=>`<button data-p="${p}" aria-pressed="${p==Hito.p}">${p+1}ばんさん　バッジ ${played.reduce((n,a)=>n+badge(a,p),0)}こ</button>`).join('');
+ for(const b of[$('mute'),$('mute2')]){b.textContent=Hito.mute?'おと なし':'おと あり';b.setAttribute('aria-pressed',!Hito.mute)}}
 function open(i){const[l,n,d,c,,apps]=CARS[i];$('ct').style.background=c;$('cl').textContent=l;$('cn').textContent=n;$('cd').textContent=d;
- $('apps').innerHTML=apps.map(k=>{const a=APPS[k];return`<${a.src?'button':'div'} class="app ${a.src?'':'soon'}" data-a="${k}"><svg viewBox="0 0 210 130" aria-hidden="true">${a.art}</svg><span><h3>${a.t}</h3><p>${a.d}</p><em style="background:${c}">${a.src?'あそぶ':'もうすぐ とうちゃく'}</em></span></${a.src?'button':'div'}>`}).join('');$('car').showModal()}
-let actx;function toot(){try{actx??=new(window.AudioContext||webkitAudioContext)();const t=actx.currentTime;for(const[o,l]of[[0,.18],[.26,.55]])for(const f of[523,659,784]){const w=actx.createOscillator(),g=actx.createGain();w.type='triangle';w.frequency.value=f;g.gain.setValueAtTime(0,t+o);g.gain.linearRampToValueAtTime(.07,t+o+.03);g.gain.linearRampToValueAtTime(0,t+o+l);w.connect(g).connect(actx.destination);w.start(t+o);w.stop(t+o+l)}}catch{}}
+ $('apps').innerHTML=apps.map(k=>{const a=APPS[k];return`<${a.src?'button':'div'} class="app ${a.src?'':'soon'}" data-a="${k}"><svg viewBox="0 0 210 130" aria-hidden="true">${a.art}</svg><span><h3>${a.t}</h3><p>${a.d}</p><em style="background:${c}">${!a.src?'もうすぐ とうちゃく':get(a.key)?.players?.[Hito.p]?.done?.length?'つづきから':'あそぶ'}</em>${a.src?`<i>バッジ ${badge(a,Hito.p)} / ${a.n}</i>`:''}</span></${a.src?'button':'div'}>`}).join('');$('car').showModal()}
+let actx;function toot(){if(Hito.mute)return;try{actx??=new(window.AudioContext||webkitAudioContext)();const t=actx.currentTime;for(const[o,l]of[[0,.18],[.26,.55]])for(const f of[523,659,784]){const w=actx.createOscillator(),g=actx.createGain();w.type='triangle';w.frequency.value=f;g.gain.setValueAtTime(0,t+o);g.gain.linearRampToValueAtTime(.07,t+o+.03);g.gain.linearRampToValueAtTime(0,t+o+l);w.connect(g).connect(actx.destination);w.start(t+o);w.stop(t+o+l)}}catch{}}
 const tap=g=>{g.classList.remove('go');void g.getBoundingClientRect();g.classList.add('go');toot();setTimeout(()=>{g.classList.remove('go');open(+g.dataset.c)},matchMedia('(prefers-reduced-motion:reduce)').matches?0:420)};
 $('scene').addEventListener('click',e=>{const g=e.target.closest('.car');if(g)tap(g);else if(e.target.closest('#loco'))toot()});
 $('scene').addEventListener('keydown',e=>{const g=e.target.closest('.car');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();tap(g)}});
@@ -145,6 +150,8 @@ $('shut').onclick=()=>$('car').close();$('car').addEventListener('click',e=>{if(
 function route(){const k=location.hash.slice(1),a=APPS[k],f=$('play').querySelector('iframe');
  if(a?.src){if(f?.dataset.k==k)return;f?.remove();$('car').close();$('pn').textContent=a.t;const n=document.createElement('iframe');n.src=a.src;n.title=a.t;n.dataset.k=k;$('play').append(n);$('play').classList.add('on')}
  else{f?.remove();$('play').classList.remove('on');badges()}}
+$('who').onclick=e=>{const b=e.target.closest('button');if(b){Hito.p=+b.dataset.p;badges()}};
+$('mute').onclick=$('mute2').onclick=()=>{Hito.mute=!Hito.mute;badges();toot()};
 $('home').onclick=()=>{location.hash='eki'};addEventListener('hashchange',route);route();badges();
 }
 </script>

@@ -5,19 +5,19 @@
 <title>もしも ロボット</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
-<link rel="stylesheet" href="../kyotsu/shell.css">
+<link rel="stylesheet" href="../kyotsu/shell.css?v=2">
 <style>.rule button.hint{pointer-events:auto}
 :root{--bg:#2b6fd6;--dk:#17468f}#board{background:#0f2f66;border-radius:14px}.map,.cell{cursor:pointer}
 #rules{overflow-y:auto;display:grid;gap:6px;align-content:start}
 #rules h2{font-size:15px;display:flex;align-items:center;gap:6px;margin:2px 4px 0}#rules h2 svg{width:26px;height:26px}
-.rule{display:grid;grid-template-columns:92px minmax(0,1fr);gap:6px;align-items:center;background:#f0e8d6;border-radius:14px;padding:5px;font-weight:800;font-size:13px;line-height:1.2}
+.rule{display:grid;grid-template-columns:86px minmax(0,1fr);gap:5px;align-items:center;background:#f0e8d6;border-radius:14px;padding:5px;font-weight:800;font-size:14px;line-height:1.2}
 .rule>span{display:flex;align-items:center;gap:5px}.rule>span svg{width:32px;height:32px;flex:none}
 .rule div{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.rule button{background:#fff;border-radius:11px;padding:2px 0;font-size:11px;letter-spacing:-.04em;line-height:1.1;display:grid;justify-items:center;align-content:center}
+.rule button{background:#fff;border-radius:11px;padding:2px 0;font-size:13px;letter-spacing:-.06em;line-height:1.1;display:grid;justify-items:center;align-content:center}
 .rule button svg{width:24px;height:24px}.rule button[aria-pressed=true]{background:var(--ink);color:#fff}
 .rule.hot{box-shadow:0 0 0 4px var(--red)}
 #bot{transition:transform .24s ease-in-out}
-@media(min-width:901px),(min-width:701px) and (orientation:landscape){.play{grid-template-columns:minmax(0,1fr) 316px}}
+@media(min-width:901px),(min-width:701px) and (orientation:landscape){.play{grid-template-columns:minmax(0,1fr) 344px}}
 @media(max-width:700px),(orientation:portrait) and (max-width:900px){#rules{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));max-height:min(390px,44vh)}#rules h2{grid-column:1/-1}}
 @media(max-width:560px){main{height:auto}.play{flex:none;grid-template-rows:280px auto}#rules{max-height:none}}
 </style>
@@ -27,7 +27,7 @@
 <div class="play"><div class="panel"><svg id="board" role="group" aria-label="ちず"></svg></div><div class="panel" id="rules" role="group" aria-label="ロボットの きまり"></div></div>
 <div class="tools"><button class="main" id="run">スタート</button><button id="hint">ヒント</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="sim.js"></script><script src="stages.js"></script>
+<link rel="stylesheet" href="../kyotsu/small.css"><script src="../kyotsu/hito.js"></script><script src="../kyotsu/oto.js?v=2"></script><script src="../kyotsu/shell.js?v=3"></script><script src="sim.js"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['いろの きまり','2まいの ちず','3つの いろ','かべを 見つける','いろと かべ',
