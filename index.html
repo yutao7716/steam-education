@@ -12,6 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icon/favicon-32.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap">
 <style>
+.wait main{visibility:hidden}
 :root{color-scheme:light;--sky:#3fb8e6;--ground:#e9b44c;--ink:#22304a;--card:#fffaf0}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -65,6 +66,7 @@ dialog::backdrop{background:rgba(20,45,70,.65)}
 </style>
 <dialog id="car" aria-labelledby="cn"><div class="top" id="ct"><b id="cl"></b><div><h2 id="cn"></h2><p id="cd"></p></div><button id="shut">とじる</button></div><div id="apps"></div></dialog>
 <section id="play" aria-label="アプリ"><div class="bar"><button id="home">えきに もどる</button><span id="pn"></span><button class="m" id="mute2"></button></div></section>
+<script src="kyotsu/lock.js"></script>
 <script src="kyotsu/hito.js"></script>
 <script>
 {
@@ -152,7 +154,10 @@ function route(){const k=location.hash.slice(1),a=APPS[k],f=$('play').querySelec
  else{f?.remove();$('play').classList.remove('on');badges()}}
 $('who').onclick=e=>{const b=e.target.closest('button');if(b){Hito.p=+b.dataset.p;badges()}};
 $('mute').onclick=$('mute2').onclick=()=>{Hito.mute=!Hito.mute;badges();toot()};
-$('home').onclick=()=>{location.hash='eki'};addEventListener('hashchange',route);route();badges();
+$('home').onclick=()=>{location.hash='eki'};badges();
+/* あいことばが とおるまでは、入り口を 見せず、ゲームも ひらかない */
+if(!SteamLock.known())document.documentElement.classList.add('wait');
+SteamLock.unlock().then(()=>{document.documentElement.classList.remove('wait');addEventListener('hashchange',route);route()});
 }
 </script>
 </body>

@@ -1,0 +1,28 @@
+{
+ "v": 1,
+ "salt": "XFmjgiAi8WvIl/LdnR8zjQ==",
+ "iterations": 600000,
+ "check": "oto",
+ "files": {
+  "bunsu": "030592200f2a",
+  "haguruma": "412616b50f4b",
+  "hashi": "c834441a0513",
+  "hikari": "314335e7ff68",
+  "jishaku": "cf4292b2a343",
+  "kairo": "8091ecb9715a",
+  "kassha": "3ce208363950",
+  "kata": "a1f48a7deafc",
+  "koro": "f10360cf93e1",
+  "mange": "9075cba2858b",
+  "moshimo": "0713939d8c3b",
+  "moyou": "a1c31cb98d98",
+  "narabe": "b0fa092e6294",
+  "oto": "0fe11f665ed6",
+  "robo": "5a727e3ca38e",
+  "sensa": "b70af6d75c4a",
+  "tenbin": "4ba35452f063",
+  "tsuki": "14f0edacad74",
+  "tsumiki": "77bc0c65052f",
+  "uku": "fa8fa00d75bd"
+ }
+}
