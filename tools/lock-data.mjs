@@ -1,11 +1,15 @@
 // ゲームの中身を合言葉で暗号化する。 使い方: node tools/lock-data.mjs
 //   元データ private/（Gitに入れない） → 公開用 data/*.enc と data/lock.json
 // 合言葉はどこにも保存しない。忘れると、別の合言葉で暗号化しなおすことになる。
+//   --remote  Macのキーチェーンに登録したかぎで暗号化する（何も聞かない。遠隔での更新用）
+//   --forget  キーチェーンに登録したかぎを消す
+// 登録するのは、合言葉そのものではなく、合言葉から作ったかぎ。合言葉を変えると、前のかぎは使えなくなる。
 import { webcrypto as wc, createHash, randomInt } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import readline from 'node:readline';
+import { spawnSync } from 'node:child_process';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'private'), OUT = join(ROOT, 'data'), LOCK = join(OUT, 'lock.json');
@@ -45,6 +49,22 @@ function sources() {
   if (!names.length) stop('private/ にゲームがありません。');
   return Object.fromEntries(names.map(n => [n, bundle(n)]));
 }
+// Macのキーチェーン。かぎはコマンドの引数に書かず（ほかのアプリから見えるため）、画面にも出さない
+const SECURITY = '/usr/bin/security', ITEM = '-a steam-tokkyu -s steam-tokkyu-kagi';
+const hasKeychain = existsSync(SECURITY);
+const keychain = {
+  get() {                                    // { salt, raw } か null
+    const r = spawnSync(SECURITY, ['find-generic-password', ...ITEM.split(' '), '-w'], { encoding: 'utf8', timeout: 20000 });
+    const [salt, raw] = r.status === 0 ? r.stdout.trim().split(' ') : [];
+    return raw ? { salt, raw: Buffer.from(raw, 'base64') } : null;
+  },
+  set(salt, raw) {
+    spawnSync(SECURITY, ['-i'], { input: `add-generic-password -U ${ITEM} -w "${salt} ${raw.toString('base64')}"\n`, encoding: 'utf8', timeout: 60000 });
+    const now = this.get();
+    return now?.salt === salt && now.raw.equals(raw);
+  },
+  forget: () => spawnSync(SECURITY, ['delete-generic-password', ...ITEM.split(' ')], { stdio: 'ignore' }).status === 0,
+};
 let lines = null;
 function ask(q, hide) {
   if (!process.stdin.isTTY) {               // 自動テスト用
@@ -59,9 +79,10 @@ function ask(q, hide) {
   });
 }
 async function derive(pass, salt, iterations) {
-  const m = await wc.subtle.importKey('raw', enc.encode(normalize(pass)), 'PBKDF2', false, ['deriveKey']);
-  return wc.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, m, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const m = await wc.subtle.importKey('raw', enc.encode(normalize(pass)), 'PBKDF2', false, ['deriveBits']);
+  return Buffer.from(await wc.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, m, 256));
 }
+const useKey = raw => wc.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 async function unseal(name, key) {
   const d = readFileSync(join(OUT, name + '.enc'));
   return Buffer.from(await wc.subtle.decrypt({ name: 'AES-GCM', iv: d.subarray(0, 12), additionalData: enc.encode(name) }, key, d.subarray(12))).toString('utf8');
@@ -105,19 +126,30 @@ async function newPass() {
   }
 }
 
+const mode = process.argv[2] ?? '';
+if (!['', '--remote', '--forget'].includes(mode)) stop('使い方: node tools/lock-data.mjs [--remote | --forget]');
+if (mode && !hasKeychain) stop('この端末にはキーチェーンがありません。Macで実行してください。');
+if (mode === '--forget') stop(keychain.forget() ? '登録したかぎを消しました。' : '登録したかぎは見つかりませんでした。');
+
 const src = sources();
-let info = existsSync(LOCK) ? JSON.parse(readFileSync(LOCK, 'utf8')) : null, key = null;
-if (info) {
+let info = existsSync(LOCK) ? JSON.parse(readFileSync(LOCK, 'utf8')) : null, key = null, raw = null;
+if (mode === '--remote') {
+  const k = keychain.get(), again = '「合言葉で暗号化.command」を開いて、登録してください。何も変更していません。';
+  if (!k) stop('かぎがキーチェーンにないか、読めません。' + again);
+  if (!info || k.salt !== info.salt) stop('登録したかぎは、前の合言葉のものです。' + again);
+  key = await useKey(raw = k.raw);
+  try { await unseal(info.check, key); } catch { stop('登録したかぎでは開けません。' + again); }
+} else if (info) {
   const a = await ask('今の合言葉（合言葉を変えるときは、何も入れずに Enter）: ', true);
   if (a.trim()) {
-    key = await derive(a, Buffer.from(info.salt, 'base64'), info.iterations);
+    key = await useKey(raw = await derive(a, Buffer.from(info.salt, 'base64'), info.iterations));
     try { await unseal(info.check, key); } catch { stop('合言葉がちがいます。何も変更していません。'); }
   } else if (!/^y/i.test(await ask('合言葉を変えると、すべての端末でもう一度入力が必要になります。変えますか？ (y/n): '))) stop('やめました。');
 }
 let salt = info?.salt;
 if (!key) {
   salt = Buffer.from(wc.getRandomValues(new Uint8Array(16))).toString('base64');
-  key = await derive(await newPass(), Buffer.from(salt, 'base64'), ITER);
+  key = await useKey(raw = await derive(await newPass(), Buffer.from(salt, 'base64'), ITER));
   info = null;
 }
 mkdirSync(OUT, { recursive: true });
@@ -138,3 +170,10 @@ for (const n in src) {
   if (!existsSync(page) || readFileSync(page, 'utf8') !== stub(n)) writeFileSync(page, stub(n));
 }
 console.log(`\n完了しました。${Object.keys(src).length}個のうち${changed}個を暗号化し、元どおり開けることを確認しました。`);
+
+// 遠隔で更新できるように、かぎを登録する（はじめの1回と、合言葉を変えたときだけ聞く）
+if (!mode && hasKeychain && keychain.get()?.salt !== salt) {
+  console.log('\n遠隔でも暗号化できるように、このMacのキーチェーンにかぎを登録できます。\n登録すると、このMacを操作できる人や、接続中のClaudeも、合言葉なしで中身を開けるようになります。\n合言葉そのものは登録しません。');
+  if (/^[yｙ]/i.test(await ask('登録しますか？ (y/n): ')))
+    console.log(keychain.set(salt, raw) ? '\n登録しました。次からは遠隔で更新できます。' : '\n登録できませんでした。暗号化は終わっています。この画面をClaudeに見せてください。');
+}
