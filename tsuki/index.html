@@ -5,7 +5,7 @@
 <title>つきの みちかけ</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
-<link rel="stylesheet" href="../kyotsu/shell.css">
+<link rel="stylesheet" href="../kyotsu/shell.css?v=2">
 <style>:root{--bg:#4a4f9c;--dk:#2a2e66}.play>.panel:first-child{background:#141a3a}#board [data-i]{cursor:pointer}@media(max-height:680px){#tray{grid-auto-rows:74px}}</style>
 </head>
 <body>
@@ -13,7 +13,7 @@
 <div class="play"><div class="panel"><svg id="board" viewBox="0 0 1000 560" role="group" aria-label="つきの じっけん"></svg></div><div class="panel" id="tray"></div></div>
 <div class="tools"><button class="main" id="run">たしかめる</button><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="stages.js"></script>
+<link rel="stylesheet" href="../kyotsu/small.css"><script src="../kyotsu/hito.js"></script><script src="../kyotsu/oto.js?v=2"></script><script src="../kyotsu/shell.js?v=3"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['ランプと ボール','つきを うごかす','つきの なまえ','なん日あと？','よぞらの つき','たいようの むき','つきの さんすう','つきの とけい','つきの カレンダー','つき はかせ'];
@@ -40,7 +40,7 @@ l:{ready:()=>v!=null,wait:['ランプを おく ばしょを タッチしよう'
   s+=v==null?'<circle r="54" fill="#8f97c4"/>':half(54,v,'#ffe89a');
   return s+`<g transform="translate(0 268)"><path d="M-42 0Q0 -36 42 0Q0 36 -42 0z" fill="#fff"/><circle r="15" fill="#22304a"/><circle cx="-5" cy="-5" r="4" fill="#fff"/>${txt(116,8,21,'ここから 見る','#cfd5ff')}</g></g>`+view('つくりたい かたち',st.t8,150)+view('目から 見ると',wet?this.ans():null,410)},
  tap(i){change(()=>v=i)},go(){this.ans()==st.t8?App.clear():App.miss(`${['まっくらに','みぎが ほそく','みぎはんぶんに','ふくらんだ かたちに','まんまるに','ふくらんだ かたちに','ひだりはんぶんに','ひだりが ほそく'][this.ans()]} 見えたよ`,'明るいのは、ランプの ある ほう。ランプを うごかして みよう。')},
- hint:()=>v==st.sol?0:st.t8==4?'ぜんぶ 明るく するには、じぶんの うしろから てらそう。':`ランプは「みぎ」がわ。${st.t8==2?'ちょうど ま横だよ。':'ボールより すこし むこうだよ。'}`},
+ hint:()=>v==st.sol?0:st.t8==4?'ぜんぶ 明るく するには、じぶんの うしろから てらそう。':`ランプは「みぎ」がわ。${st.t8==2?'ちょうど まよこだよ。':'ボールより すこし むこうだよ。'}`},
 /* つきを ちきゅうの まわりで うごかす（北の 空の 上から 見た 図） */
 o:{init:()=>st.free?[1,0]:null,ready:()=>v!=null,wait:['つきを おく ばしょを タッチしよう','まんなかは ちきゅう。つきの どこが ひかって 見えるかな？'],
  sun:()=>st.free?v[1]:st.sun,at:()=>st.free?v[0]:v,ans(){return mod(this.at()-this.sun(),8)},

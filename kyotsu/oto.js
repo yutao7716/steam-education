@@ -42,7 +42,7 @@ window.Oto=(()=>{
   fall(){note('sine',880,0,.5,.24,220)},
   engine(){note('sawtooth',130,0,.7,.13,330)}};
  const api={};
- for(const k in S)api[k]=x=>{try{if(!ac)return;const now=performance.now();
+ for(const k in S)api[k]=x=>{try{if(!ac||window.Hito?.mute)return;const now=performance.now();
   /* おなじ 音が かさなりすぎないように する。まだ おきて いなければ、すぐ おきた ときだけ ならす */
   if(now-(last[k]??-99)<45)return;last[k]=now;
   if(ac.state=='running')S[k](x);else ac.resume().then(()=>{if(performance.now()-now<400)S[k](x)}).catch(()=>{})}catch{}};

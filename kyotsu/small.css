@@ -1,0 +1,16 @@
+/* 全ゲーム きょうつう：スマホの たてむきで、ばんと 下の ボタンが いっしょに 見えるように つめる（各ゲームの CSS の あとに よむ） */
+@media(max-width:560px){
+main{height:auto!important;min-height:100%;padding:6px 10px 0!important;gap:6px!important}
+html.in h1{display:none}
+header{flex-wrap:nowrap!important;gap:6px!important}html:not(.in) header{flex-wrap:wrap!important}
+#who{gap:6px!important}#who button,#open{padding:0 11px!important;font-size:15px;white-space:nowrap}#open{margin-left:auto}
+.now{gap:4px 8px!important;flex-wrap:nowrap!important;align-items:flex-start!important}#goal{font-size:15px!important;line-height:1.3;flex:1 1 0!important}#goal small{font-size:14px!important}
+#dots,#missions{gap:4px!important;flex:none}#dots button,#missions button{width:44px!important;min-height:44px!important}
+#dots:has(>:nth-child(4)),#missions:has(>:nth-child(4)){display:grid!important;grid-template-columns:44px 44px}
+/* ことばは ばんの 上、ボタンは 画面の 下に いつも 見せる */
+header{order:-3}.now{order:-2}#say{order:-1;min-height:50px!important;padding:5px 12px!important;margin:0!important}#say b{font-size:16px!important}#say span{font-size:14px!important;line-height:1.3}#next{padding:0 14px!important}
+.play{min-height:370px}.play:has(.stage){min-height:620px}
+.tools{position:sticky;bottom:0;z-index:4;gap:6px!important;margin:0 -10px;padding:6px 10px 10px;background:var(--dock,var(--bg));margin-top:auto}
+.tools button{flex:1 1 74px!important;padding:0 3px!important;font-size:14px!important;letter-spacing:-.03em;min-height:46px!important;line-height:1.15}
+.tools .main,.tools #run{flex:2 1 130px!important;font-size:16px!important}
+}

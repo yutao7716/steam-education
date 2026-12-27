@@ -51,7 +51,7 @@ dialog::backdrop{background:rgba(30,12,50,.7)}
 <div class="tools"><button id="run" class="main">ならす</button><button id="model">おてほん</button><button id="tone">ねいろ：オルゴール</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
 <dialog id="mapd"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="30">じゆうに つくる</button></div></dialog>
-<script src="../kyotsu/oto.js"></script>
+<link rel="stylesheet" href="../kyotsu/small.css"><script src="../kyotsu/hito.js"></script><script src="../kyotsu/oto.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),KEY='oto-atorie-v1',FREE=30;
@@ -60,6 +60,7 @@ let A={v:1,n:FREE,p:0,players:[fresh(),fresh()]};
 try{const g=JSON.parse(localStorage.getItem(KEY));if(g?.players?.length==2)A={n:12,...g}}catch{}
 /* ステージが ふえて「じゆうに つくる」の ばんごうが かわったら、作品も うつす */
 {const was=A.n??12;if(was!=FREE)for(const q of A.players){if(q.work[was]){q.work[FREE]=q.work[was];delete q.work[was]}if(q.m==was)q.m=FREE}A.n=FREE}
+A.p=Hito.p;
 let P=A.players[A.p];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(A))}catch{}};
 const free=i=>i==FREE||i==0||P.done.includes(i)||P.done.includes(i-1);
@@ -75,7 +76,7 @@ function clear(){const first=!P.done.includes(P.m);if(first)P.done.push(P.m);sav
  speak('on',first&&all?`ランク${k+1} クリア！ バッジを ゲット！`:`ステージ${P.m+1} クリア！`,ST[P.m].l,true)}
 $('open').onclick=()=>{$('mapd').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('mapd').close();
 document.addEventListener('click',e=>{const m=e.target.closest('button[data-m]');if(m){$('mapd').close();go(+m.dataset.m);return}
- const p=e.target.closest('button[data-p]');if(p){A.p=+p.dataset.p;P=A.players[A.p];go(P.m)}});
+ const p=e.target.closest('button[data-p]');if(p){Hito.p=A.p=+p.dataset.p;P=A.players[A.p];go(P.m)}});
 $('next').onclick=()=>go(P.m+1<FREE?P.m+1:FREE);
 const RANKS=['おとの かいだん','くりかえし','かがみ','きまりを みつける',
  '耳で さがす','ふしを ずらす','ひっくりかえす','わおん','リズムの さんすう','音楽 マスター'];
@@ -89,41 +90,41 @@ S('2つで くりかえし','はじめの 2つと おなじ ならびを つづ�
 S('4つで くりかえし','ひだり はんぶんを、みぎにも くりかえそう。','1,2,4,2,1,2,4,2',4,0,'おなじ まとまりを 見つけるのは プログラムと おなじ かんがえだよ。'),
 S('2つの おと','たてに 2つ ぬると、いっしょに なるよ。くりかえそう。','04,2,13,2,04,2,13,2',4,0,'いっしょに なる 音を「わおん」と いうよ。'),
 S('よこの かがみ','まんなかに かがみが あると おもって、みぎを つくろう。','0,1,3,4,4,3,1,0',4,0,'左右が はんたいに ならぶのが「たいしょう」だよ。'),
-S('かがみ その2','みぎがわは、ひだりを うらがえした かたち。','4,2,03,1,1,03,2,4',4,0,'うしろから よんでも おなじ 曲に なったね。'),
+S('かがみ その2','みぎがわは、ひだりを うらがえした かたち。','4,2,03,1,1,03,2,4',4,0,'うしろから よんでも おなじ きょくに なったね。'),
 S('上下の かがみ','下の 音と おなじ はなれかたで、上にも 音を おこう。','04,13,13,04,04,13,13,04',-1,0,'上下の たいしょうも つくれたね。'),
 S('かいだんを のぼる','1つずつ あがる。いちばん 上の つぎは どこ？','0,1,2,3,4,0,1,2',3,0,'「上まで いったら 下から」。じゅんかんする きまりだよ。'),
 S('だんだん ふえる','音の かずが どう かわる？ つづきを つくろう。','0,02,024,,0,02,024,',4,0,'1つ、2つ、3つ、おやすみ。かずの きまりを みつけたね。'),
-S('そつぎょう もんだい','「かがみ」と「くりかえし」の 両方を つかうよ。はじめの 2つが ヒント。','0,24,24,0,0,24,24,0',2,0,'おめでとう！ 音の はかせ だね。'),
+S('そつぎょう もんだい','「かがみ」と「くりかえし」の りょうほうを つかうよ。はじめの 2つが ヒント。','0,24,24,0,0,24,24,0',2,0,'おめでとう！ 音の はかせ だね。'),
 S('耳で さがそう','みぎの 4つは、きまりが ないよ。「おてほん」を よく きいてね。','0,2,1,3,2,4,3,',4,0,'1つ きいて、1つ ぬる。耳の アンテナが のびたね。'),
 S('おりて くる 音','はじめの 3つの つづきを、耳で さがそう。','4,3,2,4,3,2,0,0',3,0,'おなじ 音が 2つ つづく ところも わかったね。'),
 S('ヒントは 2つだけ','のこりは 耳だけが たより。おやすみも あるよ。','3,3,2,0,,4,3,0',2,0,'おやすみまで きこえたら、もう 耳の めいじんだよ。'),
-S('1つ 上へ ずらす','ひだりの 4つを、ぜんぶ 1つ 上に ずらして つづけよう。','0,1,0,2,1,2,1,3',4,0,'かたちは おなじで 高さが ちがう。曲づくりで よく つかう わざだよ。'),
+S('1つ 上へ ずらす','ひだりの 4つを、ぜんぶ 1つ 上に ずらして つづけよう。','0,1,0,2,1,2,1,3',4,0,'かたちは おなじで 高さが ちがう。きょくづくりで よく つかう わざだよ。'),
 S('1つ 下へ ずらす','こんどは、ぜんぶ 1つ 下に。','4,3,4,2,3,2,3,1',4,0,'かたちを うごかすのは、さんすうの「へいこういどう」だね。'),
 S('2つ 上へ ずらす','ひだりの 4つを、2つ 上に ずらそう。','0,2,1,,2,4,3,',4,0,'2だん とんでも、おなじ ふしに きこえたかな？'),
 S('上下 さかさま','高い 音は ひくく、ひくい 音は 高く。ミは そのまま。','0,1,3,2,4,3,1,2',4,0,'水に うつった けしきみたい。ミが 水めんだよ。'),
 S('うしろから よむ','ひだりを うしろから よんで、みぎに ならべよう。','02,4,1,,,1,4,02',4,0,'さかさことば（トマト、しんぶんし）と おなじ しくみだね。'),
 S('りょうほう さかさま','うしろから よんで、上下も ひっくりかえそう！','0,0,1,3,1,3,4,4',4,0,'左右と 上下を かえすと、ぐるっと 半かいてん したのと おなじだよ。'),
 S('2つ 上と いっしょ','いつも、ある 音と その 2つ 上が いっしょに なるよ。','02,13,24,13,02,24,13,02',3,0,'2つの 音が なかよく ひびくね。'),
-S('3つの わおん','3つ かさなる 音を、はんたいの じゅんばんに。','023,,14,3,14,,023,3',4,0,'ド・ミ・ソは、いちばん 有名な わおんだよ。'),
+S('3つの わおん','3つ かさなる 音を、はんたいの じゅんばんに。','023,,14,3,14,,023,3',4,0,'ド・ミ・ソは、いちばん ゆうめいな わおんだよ。'),
 S('わおんと ふし','わおんの あいだに 1つの 音。耳で さがそう。','03,0,14,1,03,2,14,024',4,0,'ばんそうと ふしが いっしょに なったね。'),
 S('タン・ウン・タン','3つで くりかえす リズム。8つめまで つづけよう。','3,,3,3,,3,3,',3,0,'3つずつの くりかえしを 見つけたね。'),
 S('2つごとと 3つごと','ドは 2つごと、ラは 3つごとに なるよ。','04,,0,4,0,,04,',4,0,'2と 3の りょうほうで わりきれる ところで、いっしょに なる！'),
 S('3つの リズム','ドは 2つごと、ミは 3つごと、ソは 4つごと。','023,,0,2,03,,02,',4,0,'九九の だんを、音で きいたみたいだね。'),
-S('メリーさんの ひつじ','しっている 曲かな？ はじめの 音は ミ。','2,1,0,1,2,2,2,',1,0,'ド・レ・ミだけで、せかいの 名曲が ひけたね！'),
-S('ジングルベル','クリスマスの 曲。はじめは「ミ ソ」。','2,3,0,1,2,,2,2',2,0,'まちの 音楽も、耳で さがして ならせるよ。'),
+S('メリーさんの ひつじ','しっている きょくかな？ はじめの 音は ミ。','2,1,0,1,2,2,2,',1,0,'ド・レ・ミだけで、せかいの 名きょくが ひけたね！'),
+S('ジングルベル','クリスマスの きょく。はじめは「ミ ソ」。','2,3,0,1,2,,2,2',2,0,'まちの 音楽も、耳で さがして ならせるよ。'),
 S('音楽 マスター しけん','「きらきらぼし」に わおんを つけよう。はじめは「ド・ミ」。','02,0,03,3,04,4,03,',1,0,'おめでとう！ ほんものの 音楽 マスターだ！'),
-{t:'じゆうに つくる',h:'すきな ように ぬって、じぶんの 曲と もようを つくろう。',n:null}];
+{t:'じゆうに つくる',h:'すきな ように ぬって、じぶんの きょくと もようを つくろう。',n:null}];
 const HZ=[261.6,293.7,329.6,392,440],COL=['#e2382b','#f59a1b','#ffc62b','#1f9e8c','#2b6fd6'],NAME=['ド','レ','ミ','ソ','ラ'];
 const given=(s,c,r)=>s.n&&s.n[c].includes(r)&&(s.g==-1?r<2:c<s.g);
 let G,hist=[],ac,timers=[],playing=false,now=-1,tone=0;
 const TONES=[['triangle','オルゴール'],['sine','ふえ'],['square','ゲーム']];
 const key=(c,r)=>c+':'+r;
-function beep(r,when,len){const o=ac.createOscillator(),v=ac.createGain();o.type=TONES[tone][0];o.frequency.value=HZ[r];
+function beep(r,when,len){if(Hito.mute)return;const o=ac.createOscillator(),v=ac.createGain();o.type=TONES[tone][0];o.frequency.value=HZ[r];
  const top=tone==2?.07:.22;v.gain.setValueAtTime(0,when);v.gain.linearRampToValueAtTime(top,when+.02);v.gain.exponentialRampToValueAtTime(.001,when+len);
  o.connect(v).connect(ac.destination);o.start(when);o.stop(when+len)}
 const audio=()=>{ac||=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume()};
 function stop(){timers.forEach(clearTimeout);timers=[];playing=false;now=-1;$('run').textContent='ならす';$('model').disabled=!ST[P.m].n}
-function play(cells){stop();audio();playing=true;$('run').textContent='とめる';const d=.34;
+function play(cells){stop();audio();if(Hito.mute)setTimeout(()=>speak('','いまは 音を けして いるよ','上の「おと」の ボタンを おすと、きこえるように なるよ。'));playing=true;$('run').textContent='とめる';const d=.34;
  for(let c=0;c<16;c++)timers.push(setTimeout(()=>{now=c%8;for(let r=0;r<5;r++)if(cells.has(key(now,r)))beep(r,ac.currentTime,d*1.5);draw()},c*d*1000));
  timers.push(setTimeout(()=>{stop();draw()},16*d*1000))}
 const target=s=>new Set(s.n.flatMap((v,c)=>[...v].map(r=>key(c,+r))));
@@ -155,7 +156,7 @@ $('grid').addEventListener('click',e=>{const g=e.target.closest('.cell');if(!g)r
 $('run').onclick=()=>{if(playing){stop();draw()}else play(G)};
 $('model').onclick=()=>{play(target(ST[P.m]));speak('','おてほんを ならしているよ','耳で よく きいてみよう。')};
 $('undo').onclick=()=>{const b=hist.pop();if(b){G=new Set(b);P.work[P.m]=b;save();draw()}};
-$('clear').onclick=()=>{stop();P.work[P.m]=[];go(P.m)};
+$('clear').onclick=()=>{if(P.work[P.m]?.length&&!Hito.sure($('clear')))return;stop();P.work[P.m]=[];go(P.m)};
 $('tone').onclick=()=>{tone=(tone+1)%3;$('tone').textContent='ねいろ：'+TONES[tone][1]};
 go(P.m);
 }

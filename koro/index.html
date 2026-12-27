@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <style>
-:root{color-scheme:light;--sun:#ffc62b;--dk:#e39a00;--ink:#2b2320;--wall:#fffaf0;--teal:#0e7f86;--red:#e2382b}
+:root{--dock:var(--sun);color-scheme:light;--sun:#ffc62b;--dk:#e39a00;--ink:#2b2320;--wall:#fffaf0;--teal:#0e7f86;--red:#e2382b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--sun);color:var(--ink);font:500 17px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow-x:clip}
@@ -39,7 +39,7 @@ h1{font-size:clamp(24px,3.4vw,34px);line-height:1.1;margin:0;font-weight:800;fle
 #tray button{background:var(--wall);border-radius:16px;padding:3px 4px;touch-action:none;display:grid;justify-items:center;font-size:14px;line-height:1.3}
 #tray svg{width:78px;height:36px;pointer-events:none}
 #tray b{color:var(--teal)}
-@media(max-width:640px){.play{grid-template-columns:minmax(0,1fr);max-width:none;min-width:0;gap:16px}#tray{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}#tray svg{width:100%}#tray button{font-size:13px}}
+@media(max-width:640px){.play{grid-template-columns:minmax(0,1fr);max-width:none;min-width:0;gap:16px}#tray{grid-template-columns:repeat(auto-fit,minmax(60px,1fr))}#tray svg{width:100%}#tray button{font-size:14px}}
 .hint{animation:hi .8s ease-in-out infinite}@keyframes hi{50%{opacity:.2}}.got path{transform:scale(1.7);opacity:0;transition:transform .35s,opacity .35s}
 .wind{stroke-dasharray:26 34;animation:w .5s linear infinite}@keyframes w{to{stroke-dashoffset:-60}}
 #say{border-radius:18px;padding:10px 18px;background:var(--wall);min-height:74px;display:grid;align-content:center;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;margin-top:6px}
@@ -80,12 +80,12 @@ h1{font-size:clamp(22px,3vw,30px)}
 #tray{grid-template-columns:repeat(2,108px);gap:8px;align-content:start;align-self:start}
 #tray:has(>button:only-child){grid-template-columns:112px}
 .play{grid-template-columns:minmax(0,1fr) auto}
-#tray button{padding:3px 2px;font-size:13px;min-width:0}
+#tray button{padding:3px 2px;font-size:14px;min-width:0}
 #tray svg{width:84px;max-width:100%;height:30px}
 }
 </style>
 <script src="matter.min.js"></script>
-<script src="../kyotsu/oto.js"></script>
+<link rel="stylesheet" href="../kyotsu/small.css"><script src="../kyotsu/hito.js"></script><script src="../kyotsu/oto.js?v=2"></script>
 <script src="more.js"></script>
 <script src="sim.js?v=2"></script>
 <script>
@@ -207,7 +207,7 @@ $('run').onclick=()=>{if(over){stop();draw()}start()};
 const pick=e=>{const b=e.target.closest('[data-m]');if(b){$('map').close();go(+b.dataset.m)}};
 $('dots').addEventListener('click',pick);$('map').addEventListener('click',pick);
 $('open').onclick=()=>{$('map').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('map').close();$('next').onclick=$('upok').onclick=next;
-$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){save();A.p=+b.dataset.p;P=A.players[A.p];go(P.m)}});
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){save();Hito.p=A.p=+b.dataset.p;P=A.players[A.p];go(P.m)}});
 document.body.insertAdjacentHTML('beforeend','<svg id="ghost"></svg>');
 const boot=d=>{let g=d?.players?d:null;if(!g)try{g=JSON.parse(localStorage.getItem(KEY))}catch{}if(g?.players?.length==2)A={n:51,...g};
  if(!(A.v>=2)){for(const q of A.players){if(q.boards[12]){q.boards[15]=q.boards[12];delete q.boards[12]}if(q.m==12)q.m=15}A.v=2}
@@ -215,7 +215,7 @@ const boot=d=>{let g=d?.players?d:null;if(!g)try{g=JSON.parse(localStorage.getIt
  if(A.v<3){for(const q of A.players){if(q.boards[15]){q.boards[FREE]=q.boards[15];delete q.boards[15]}if(q.m==15)q.m=FREE}A.v=3}
  /* ステージが ふえて「じゆうに つくる」の ばんごうが かわったら、作品も うつす */
  {const was=A.n??51;if(was!=FREE)for(const q of A.players){if(q.boards[was]){q.boards[FREE]=q.boards[was];delete q.boards[was]}if(q.m==was)q.m=FREE}A.n=FREE}
- P=A.players[A.p];go(P.m)};
+ A.p=Hito.p;P=A.players[A.p];go(P.m)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>A);hot?.ready?hot.ready(boot):boot(hot?.data);
 }
 </script>

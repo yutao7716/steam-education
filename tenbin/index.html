@@ -5,7 +5,7 @@
 <title>てんびん</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
-<link rel="stylesheet" href="../kyotsu/shell.css">
+<link rel="stylesheet" href="../kyotsu/shell.css?v=2">
 <style>:root{--bg:#4f46b8;--dk:#322b85}#board .it{cursor:pointer}#quiz{position:absolute;inset:auto 0 14px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}#quiz p{background:var(--ink);color:#fff;border-radius:18px;padding:0 18px;line-height:60px;margin:0;font-weight:800;font-size:20px}#quiz button{width:68px;height:60px;border-radius:18px;background:var(--sun);font-size:26px;box-shadow:0 4px 0 #c99a00}@media(min-width:701px) and (orientation:landscape){.play{grid-template-columns:minmax(0,1fr) 220px}}@media(max-height:680px){#tray{grid-auto-rows:74px}}</style>
 </head>
 <body>
@@ -13,7 +13,7 @@
 <div class="play"><div class="panel"><svg id="board" role="group" aria-label="てんびん"></svg><div id="quiz" hidden></div></div><div class="panel" id="tray"></div></div>
 <div class="tools"><button id="hint">ヒント</button><button id="undo">もどす</button><button id="clear">はじめから</button></div>
 </main>
-<script src="../kyotsu/oto.js"></script><script src="../kyotsu/shell.js?v=2"></script><script src="stages.js"></script>
+<link rel="stylesheet" href="../kyotsu/small.css"><script src="../kyotsu/hito.js"></script><script src="../kyotsu/oto.js?v=2"></script><script src="../kyotsu/shell.js?v=3"></script><script src="stages.js"></script>
 <script>
 {
 const RANKS=['ぴったり つりあわせる','ひみつの はこ','おきかえて かんがえる','りょうがわに おく',

@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <style>
-:root{color-scheme:dark;--red:#c4301e;--deep:#8f1e11;--board:#17333b;--cell:#21454f;--block:#fff6e6;--ink:#2a1a14;--light:#ffd93b}
+:root{--dock:var(--red);color-scheme:dark;--red:#c4301e;--deep:#8f1e11;--board:#17333b;--cell:#21454f;--block:#fff6e6;--ink:#2a1a14;--light:#ffd93b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--red);color:#fff;font:500 17px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow-x:clip}
@@ -48,10 +48,11 @@ h1{font-size:clamp(24px,3.6vw,36px);line-height:1.1;margin:0;font-weight:800;fle
 #tray button{background:var(--deep);border-radius:18px;padding:8px 4px 6px;touch-action:none;display:grid;justify-items:center;font-size:15px;line-height:1.3}
 #tray button[aria-pressed=true]{background:#fff;color:var(--deep)}
 #tray.many button{padding:4px 4px 2px}#tray.many svg{width:min(56px,100%)}#tray svg{width:min(74px,100%);aspect-ratio:1;pointer-events:none}
-@media(max-width:640px){.play{grid-template-columns:minmax(0,1fr)}#tray{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}.play{min-width:0;max-width:none}#tray button{font-size:13px}}
+@media(max-width:640px){.play{grid-template-columns:minmax(0,1fr)}#tray{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}.play{min-width:0;max-width:none}#tray button{font-size:14px}}
 .flow{stroke:#fff06a;stroke-width:9;stroke-linecap:round;stroke-dasharray:.1 24.9;fill:none;animation:go var(--t) linear infinite}
 .spin{transform-origin:50px 50px;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 @keyframes go{to{stroke-dashoffset:-25}}
+.hint{animation:hi .8s ease-in-out infinite}@keyframes hi{50%{opacity:.15}}
 .hot{animation:shake .18s linear infinite}
 @keyframes shake{50%{transform:translate(3px,-2px)}}
 #ghost{position:fixed;left:0;top:0;width:92px;height:92px;pointer-events:none;z-index:9;display:none}
@@ -72,7 +73,7 @@ h1{font-size:clamp(24px,3.6vw,36px);line-height:1.1;margin:0;font-weight:800;fle
 </style>
 <div id="say" role="status"><b></b><span></span><button id="next" hidden>つぎへ</button></div>
 <div class="tools">
-  <button id="turn">まわす</button><button id="del">けす</button><button id="undo">もどす</button><button id="clear">はじめから</button>
+  <button id="hint">ヒント</button><button id="turn">まわす</button><button id="del">けす</button><button id="undo">もどす</button><button id="clear">はじめから</button>
 </div>
 </main>
 <style>
@@ -104,11 +105,11 @@ h1{font-size:clamp(22px,3vw,30px)}
 #tray{grid-template-columns:repeat(2,108px);gap:8px;align-content:start;align-self:start}
 #tray:has(>button:only-child){grid-template-columns:112px}
 .play{grid-template-columns:minmax(0,1fr) auto}
-#tray button{padding:3px 2px;font-size:13px;min-width:0}
+#tray button{padding:3px 2px;font-size:14px;min-width:0}
 #tray svg,#tray.many svg{width:min(48px,100%)}
 }
 </style>
-<script src="../kyotsu/oto.js"></script>
+<script src="sol.js"></script><link rel="stylesheet" href="../kyotsu/small.css"><script src="../kyotsu/hito.js"></script><script src="../kyotsu/oto.js?v=2"></script>
 <script>
 {
 const W=7,H=5,DX=[1,0,-1,0],DY=[0,1,0,-1],$=i=>document.getElementById(i),KEY='kairo-block-v2',OLD='kairo-block-v1';
@@ -204,7 +205,7 @@ function nodal(cells,on){
 let ac,rang=false;
 const wake=()=>{try{ac||=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume()}catch{}};
 addEventListener('pointerdown',wake);
-function beep(){wake();if(!ac)return;for(let k=0;k<3;k++){const t=ac.currentTime+k*.22,o=ac.createOscillator(),v=ac.createGain();o.type='square';o.frequency.value=880;v.gain.setValueAtTime(.06,t);v.gain.setValueAtTime(0,t+.14);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.15)}}
+function beep(){if(Hito.mute)return;wake();if(!ac)return;for(let k=0;k<3;k++){const t=ac.currentTime+k*.22,o=ac.createOscillator(),v=ac.createGain();o.type='square';o.frequency.value=880;v.gain.setValueAtTime(.06,t);v.gain.setValueAtTime(0,t+.14);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.15)}}
 /* 絵 */
 const line=(x1,y1,x2,y2,I)=>Math.abs(I)<.01?'':`<path class="flow" style="--t:${Math.max(.18,Math.min(1.6,.12/Math.abs(I))).toFixed(2)}s" d="M${I>0?`${x1} ${y1}L${x2} ${y2}`:`${x2} ${y2}L${x1} ${y1}`}"/>`;
 const CU='stroke="#c96b2c" stroke-width="16" stroke-linecap="butt"';
@@ -245,7 +246,7 @@ function draw(focus=-1){
   if(res.pow[i]>.008){const r=Math.min(210,60+150*Math.sqrt(res.pow[i]/.8));glow+=`<circle cx="${x+50}" cy="${y+45}" r="${r}" fill="url(#gl)"/>`}}
  $('board').innerHTML=`<defs><radialGradient id="gl"><stop offset="0" stop-color="#ffe45c" stop-opacity=".75"/><stop offset=".4" stop-color="#ffd93b" stop-opacity=".3"/><stop offset="1" stop-color="#ffd93b" stop-opacity="0"/></radialGradient></defs>${a}${b}<g pointer-events="none">${glow}</g>`;
  if(focus>=0)$('board').querySelector(`[data-i="${focus}"]`).focus({preventScroll:true});
- const c=S.cells[sel];$('turn').disabled=!c||c.k=='wire';$('del').disabled=!c;$('undo').disabled=!hist.length;
+ const c=S.cells[sel];$('turn').disabled=!c||c.k=='wire';$('del').disabled=!c;$('undo').disabled=!hist.length;$('hint').hidden=P.m==FREE;
  const m=P.m,k=rankOf(m),btn=i=>`<button data-m="${i}" class="${P.done.includes(i)?'done':''}" aria-pressed="${i==m}" ${free(i)?'':'disabled'} aria-label="ステージ${i+1}${P.done.includes(i)?' クリア':free(i)?'':' まだ ひらいていない'}">${i+1}</button>`;
  $('missions').innerHTML=m<FREE?[0,1,2,3].map(i=>btn(k*4+i)).join(''):'';
  $('goal').innerHTML=(m<FREE?`ランク${k+1}　ステージ${m+1}　`:'')+`${ST[m].t}<small>${ST[m].h}</small>`;
@@ -324,10 +325,24 @@ const pick=e=>{const b=e.target.closest('[data-m]');if(b){$('map').close();go(+b
 $('missions').addEventListener('click',pick);$('map').addEventListener('click',pick);
 $('open').onclick=()=>{$('map').showModal();$('ranks').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'center'})};$('shut').onclick=()=>$('map').close();
 $('next').onclick=$('upok').onclick=next;
-$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){A.p=+b.dataset.p;P=A.players[A.p];go(P.m)}});
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){Hito.p=A.p=+b.dataset.p;P=A.players[A.p];go(P.m)}});
 $('turn').onclick=()=>change(()=>{const c=S.cells[sel];c.r=(c.r+1)%4});
 $('del').onclick=()=>change(()=>{S.cells[sel]=null;sel=-1});
 $('undo').onclick=()=>{S.cells=hist.pop();sel=-1;draw();judge(0,false);save()};
+/* ヒント：こたえの 1つと くらべて、ちがう マスを 1つだけ ひからせる。おく → なおす → けす の じゅん */
+const SOLC={...CH,s:['sw',1],m:['motor',2],N:['nail',0],F:['foil',0]};
+$('hint').onclick=()=>{const sol=[...KAIRO_SOL[P.m]].map(c=>SOLC[c]?make(...SOLC[c]):null),metal=k=>k=='nail'||k=='foil';
+ const okAt=(c,q)=>c&&q&&(c.k==q.k&&(c.k=='wire'||c.r==q.r||(['battery','motor','led'].includes(c.k)?0:(c.r+2)%4==q.r))||metal(c.k)&&metal(q.k)&&c.r%2==q.r%2);
+ const find=f=>sol.findIndex((q,i)=>f(S.cells[i],q));
+ let i=find((c,q)=>c&&q&&!okAt(c,q)),d;if(i<0)i=find((c,q)=>!c&&q);if(i<0)i=find((c,q)=>c&&!q);
+ if(i<0){sel=-1;draw();speak('','もう できているよ',S.cells.some(c=>c?.k=='sw')?'スイッチを タッチして、つけたり けしたり してみよう。':'でんきの ながれを 見てみよう。');return}
+ const c=S.cells[i],q=sol[i];if(q&&!okAt(c,q)&&ST[P.m].p.includes(q.k))tool=q.k;sel=c?i:-1;draw();
+ if(!q)d='ひかっている ブロックは いらないみたい。「けす」を おそう。';
+ else if(!c)d=`ひかっている マスに「${NAMES[q.k]}」を おこう。${q.k!='wire'&&fit(i,make(q.k)).r!=q.r?'おいたら「まわす」で むきを あわせてね。':''}`;
+ else if(c.k==q.k)d='ひかっている ブロックの むきが ちがうよ。「まわす」を おして あわせよう。';
+ else d=`ひかっている ところを「${NAMES[q.k]}」に かえよう。したの「${NAMES[q.k]}」を ゆびで はこぶと、いれかわるよ。`;
+ $('board').insertAdjacentHTML('beforeend',`<g class="hint" data-at="${i}" data-k="${q?.k||''}" data-r="${q?.r??''}" pointer-events="none" transform="translate(${i%W*100} ${(i/W|0)*100})">${q?art(q):''}<rect x="4" y="4" width="92" height="92" rx="16" fill="none" stroke="#ffd93b" stroke-width="9"/></g>`);
+ speak('','ヒント',d)};
 $('clear').onclick=()=>change(()=>{S.cells=board(ST[P.m].s);sel=-1});
 
 const ls=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
@@ -338,7 +353,7 @@ const boot=d=>{const got=d?.v>=2?d:d?.cells?conv(d):ls(KEY)||(o=>o?.cells?.lengt
  if(A.v<3){for(const q of A.players){if(q.boards[20]){q.boards[24]=q.boards[20];delete q.boards[20]}if(q.m==20)q.m=24}A.v=3}
  /* ステージが ふえて「じゆうに つくる」の ばんごうが かわったら、作品も うつす */
  {const was=A.n??24;if(was!=FREE)for(const q of A.players){if(q.boards[was]){q.boards[FREE]=q.boards[was];delete q.boards[was]}if(q.m==was)q.m=FREE}A.n=FREE}
- P=A.players[A.p];go(P.m)};
+ A.p=Hito.p;P=A.players[A.p];go(P.m)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>A);
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
