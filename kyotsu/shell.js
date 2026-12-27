@@ -1,5 +1,6 @@
 /* きょうつうの わく：ステージえらび、2人ぶんの きろく、メッセージ、ゆびで ひっぱる そうさ。
-   stages は 3の ばいすうの ステージ＋さいごに「じゆうに つくる」。ステージは {t:なまえ, h:せつめい, l:クリアの ことば} を もつ */
+   stages は 3の ばいすうの ステージ＋さいごに「じゆうに つくる」。ステージは {t:なまえ, h:せつめい, l:クリアの ことば} を もつ。
+   world:[なまえ, せつめい] が ある ステージは、はじめから えらべて、その上に 見出しが つく（ランクの 1つめに つける） */
 const $=i=>document.getElementById(i);
 const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function Shell({key,title,ranks,stages,go}){
@@ -14,14 +15,14 @@ function Shell({key,title,ranks,stages,go}){
  document.querySelector('.play').insertAdjacentHTML('afterend','<div id="say" role="status"><b></b><span></span><button id="next" hidden>つぎへ</button></div>');
  document.body.insertAdjacentHTML('beforeend',`<dialog id="mapd"><div class="top"><h2>ステージを えらぶ</h2><button class="x" id="shut">とじる</button></div><div id="ranks"></div><div class="free"><button data-m="${FREE}">じゆうに つくる</button></div></dialog>`);
  const save=()=>{try{localStorage.setItem(key,JSON.stringify(A))}catch{}};
- const open=i=>i==FREE||i==0||P.done.includes(i)||P.done.includes(i-1);
+ const open=i=>i==FREE||i==0||!!stages[i].world||P.done.includes(i)||P.done.includes(i-1);
  const all=k=>[0,1,2].every(j=>P.done.includes(k*3+j));
  const say=(t,d='',on=false,next=false)=>{$('say').className=on?'on':'';$('say').children[0].textContent=t;$('say').children[1].textContent=d;$('next').hidden=!next};
  function head(){const m=P.m,k=m/3|0,btn=i=>`<button data-m="${i}" class="${P.done.includes(i)?'done':''}" aria-pressed="${i==m}" aria-label="ステージ${i+1}" ${open(i)?'':'disabled'}>${i+1}</button>`;
   $('dots').innerHTML=m<FREE?[0,1,2].map(i=>btn(k*3+i)).join(''):'';
   $('goal').innerHTML=(m<FREE?`ランク${k+1}　ステージ${m+1}　`:'')+`${stages[m].t}<small>${stages[m].h}</small>`;
   $('who').innerHTML=[0,1].map(i=>`<button data-p="${i}" aria-pressed="${i==A.p}">${i+1}ばんさん</button>`).join('');
-  $('ranks').innerHTML=ranks.map((r,i)=>`<section class="rank"><b>ランク${i+1}　${r}${all(i)?'　★':''}</b><div>${[0,1,2].map(j=>btn(i*3+j)).join('')}</div></section>`).join('')}
+  $('ranks').innerHTML=ranks.map((r,i)=>(stages[i*3].world?`<h3 class="world">${stages[i*3].world[0]}<small>${stages[i*3].world[1]}</small></h3>`:'')+`<section class="rank"><b>ランク${i+1}　${r}${all(i)?'　★':''}</b><div>${[0,1,2].map(j=>btn(i*3+j)).join('')}</div></section>`).join('')}
  /* ひらいた ときに もう できていても、音は ならさない */
  let quiet=false;
  function start(m){P.m=m;save();head();quiet=true;try{go(m,P.work[m])}finally{quiet=false}if(P.done.includes(m))say(`ステージ${m+1} クリアずみ`,stages[m].l,true,true)}
