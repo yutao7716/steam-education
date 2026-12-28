@@ -18,3 +18,27 @@ Hito.fit=()=>{const c=document.documentElement.classList,phone=Hito.phone||inner
 Hito.fit();addEventListener('resize',Hito.fit);
 /* きまりの かずで ばんの 大きさが かわる ゲームは、大きさが きまってから えがきなおす */
 addEventListener('load',()=>{const b=Hito.phone&&document.querySelector('#rules.panel')&&document.querySelector('.play>.panel');if(b)new ResizeObserver(()=>dispatchEvent(new Event('resize'))).observe(b)});
+/* がくしゅうの きろく：いつ、どの ゲームを、なんぷん あそんで、どの ステージを クリアしたか。見せる 画面は kyotsu/rireki.js。
+   {v:1, from:きろくを はじめた 日, players:[{'2026-01-31':{koro:{t:びょう, c:[[ステージの ばんごう(0から), 0じからの ふん],…]}}}, …]} */
+Hito.log=(()=>{const KEY='steam-rireki-v1',put=Storage.prototype.setItem,two=n=>String(n).padStart(2,'0');
+ const day=(d=new Date())=>`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}`;
+ const read=()=>{try{const g=JSON.parse(localStorage.getItem(KEY));if(g?.players?.length==2)return g}catch{}return{v:1,from:day(),players:[{},{}]}};
+ const write=g=>{try{put.call(localStorage,KEY,JSON.stringify(g))}catch{}};
+ const add=(p,game,f)=>{const g=read(),d=g.players[p][day()]??={};f(d[game]??={t:0,c:[]});write(g)};
+ /* ゲームの フォルダーの 名まえ。入り口では から */
+ const base=new URL('../',document.currentScript.src).pathname,path=location.pathname;
+ const game=path.startsWith(base)?path.slice(base.length).match(/^([^/]+)\//)?.[1]:'';
+ if(game){
+  /* クリア：ゲームが じぶんの きろくを のこす ときに、まえの きろくと くらべて ふえた ステージを 書く。
+     1どに 2つ いじょう ふえるのは、古い きろくの ひっこしなので 書かない */
+  const done=s=>{try{return JSON.parse(s).players.map(q=>q.done)}catch{return null}};
+  Storage.prototype.setItem=function(k,v){const mine=this===localStorage&&typeof v=='string'&&v.includes('"players"'),was=mine?done(localStorage.getItem(k)):null;
+   put.call(this,k,v);
+   if(mine)try{done(v)?.forEach((d,p)=>{const more=d.filter(i=>!(was?.[p]||[]).includes(i));
+    if(more.length==1){const n=new Date();add(p,game,q=>q.c.push([more[0],n.getHours()*60+n.getMinutes()]))}})}catch{}};
+  /* じかん：画面が 見えていて、さいごに さわってから 1ぷん いないの あいだだけ かぞえる */
+  const STEP=10;let touch=0;
+  for(const e of['pointerdown','pointermove','keydown'])addEventListener(e,()=>{touch=Date.now()},{capture:true,passive:true});
+  setInterval(()=>{if(!document.hidden&&Date.now()-touch<60000)add(Hito.p,game,q=>{q.t+=STEP})},STEP*1000)}
+ else try{if(!localStorage.getItem(KEY))write(read())}catch{}
+ return{day,read}})();
