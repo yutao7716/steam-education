@@ -1,16 +1,111 @@
-/* 全ゲーム きょうつう：スマホの たてむきで、ばんと 下の ボタンが いっしょに 見えるように つめる（各ゲームの CSS の あとに よむ） */
-@media(max-width:560px){
-main{height:auto!important;min-height:100%;padding:6px 10px 0!important;gap:6px!important}
-html.in h1{display:none}
-header{flex-wrap:nowrap!important;gap:6px!important}html:not(.in) header{flex-wrap:wrap!important}
-#who{gap:6px!important}#who button,#open{padding:0 11px!important;font-size:15px;white-space:nowrap}#open{margin-left:auto}
-.now{gap:4px 8px!important;flex-wrap:nowrap!important;align-items:flex-start!important}#goal{font-size:15px!important;line-height:1.3;flex:1 1 0!important}#goal small{font-size:14px!important}
-#dots,#missions{gap:4px!important;flex:none}#dots button,#missions button{width:44px!important;min-height:44px!important}
-#dots:has(>:nth-child(4)),#missions:has(>:nth-child(4)){display:grid!important;grid-template-columns:44px 44px}
-/* ことばは ばんの 上、ボタンは 画面の 下に いつも 見せる */
-header{order:-3}.now{order:-2}#say{order:-1;min-height:50px!important;padding:5px 12px!important;margin:0!important}#say b{font-size:16px!important}#say span{font-size:14px!important;line-height:1.3}#next{padding:0 14px!important}
-.play{min-height:370px}.play:has(.stage){min-height:620px}
-.tools{position:sticky;bottom:0;z-index:4;gap:6px!important;margin:0 -10px;padding:6px 10px 10px;background:var(--dock,var(--bg));margin-top:auto}
-.tools button{flex:1 1 74px!important;padding:0 3px!important;font-size:14px!important;letter-spacing:-.03em;min-height:46px!important;line-height:1.15}
-.tools .main,.tools #run{flex:2 1 130px!important;font-size:16px!important}
-}
+/* 全ゲーム きょうつう：iPhone（スマホ）の ならべかた。iPad には かからない（各ゲームの CSS の あとに よむ）。
+   hito.js が html に phone と、たて（tate）・よこ（yoko）の しるしを つける。
+   どちらも、ばん・ぶひん・ボタンが 1画面に 入るように ならべる。入りきらない ゲームだけ、ボタンを のこして ページが うごく */
+html.phone main{display:grid!important;height:100%!important;min-height:0!important;max-width:none!important;margin:0!important;align-content:stretch!important;gap:6px!important;padding:6px 8px 0!important}
+html.phone :is(header,.now){display:contents}
+html.phone h1,html.phone.in #who{display:none}
+html.phone #who{grid-area:who;gap:6px}
+html.phone :is(#dots,#missions){grid-area:dots;gap:5px;flex-wrap:nowrap;align-self:center;padding-left:3px}
+html.phone :is(#dots,#missions) button{width:42px;min-height:42px;font-size:17px;flex:none}
+html.phone #open,html.phone #who button{padding:0 14px;font-size:15px;min-height:42px;white-space:nowrap}
+html.phone #open{grid-area:open;justify-self:end;align-self:center}
+html.phone #goal{grid-area:goal;font-size:15px!important;line-height:1.25}html.phone #goal small{font-size:13px!important;line-height:1.3}
+html.phone #say{grid-area:say;min-height:46px;padding:4px 12px;margin:0;border-radius:14px;column-gap:8px;line-height:1.3}
+html.phone #say b{font-size:15px;line-height:1.3}html.phone #say span{font-size:13px}
+html.phone #next{min-height:44px;padding:0 14px;white-space:nowrap}
+html.phone .play{grid-area:play;width:auto;margin:0;max-width:none!important;min-width:0!important;min-height:0!important;gap:8px}
+html.phone .panel{padding:6px;border-radius:16px}html.phone .panel>svg{inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
+html.phone .tools{grid-area:tools;gap:5px;z-index:4;background:var(--dock,var(--bg))}
+html.phone .tools button{padding:0 2px;min-height:44px;font-size:13px;line-height:1.15;letter-spacing:-.04em;border-radius:13px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+html.phone .tools button{word-break:keep-all}html.phone.tate .tools:has(>:nth-child(5)) button:not(.main,#run){font-size:12.5px;letter-spacing:-.08em;padding:0}
+html.phone .tools :is(.main,#run){font-size:16px}
+html.phone #tray{gap:6px}
+html.phone :is(#prog,#rules.panel,#set,#tray){-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+/* ステージえらび などの まど */
+html.phone .top{padding:10px 14px 6px;position:sticky;top:0;background:inherit;z-index:1}html.phone dialog{background-clip:padding-box}html.phone h2{font-size:20px}
+html.phone dialog .rank{padding:8px 14px}html.phone dialog .rank button{width:46px;height:46px;min-height:46px}
+
+/* ---- たてむき：上から ステージ、せつめい、ばん、ぶひん、ボタン ---- */
+html.phone.tate main{grid-template:"dots open" auto "who who" auto "goal goal" max-content "say say" max-content "play play" minmax(var(--min,220px),1fr) "tools tools" auto/minmax(0,1fr) auto}
+html.phone.tate .play{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) fit-content(52%)}
+html.phone.tate .play.wide{grid-template-rows:minmax(0,1fr)}
+html.phone.tate .tools{position:sticky;bottom:0;margin:0 -8px;padding:4px 8px 9px}
+html.phone.tate .tools button{flex:1 1 56px}html.phone.tate .tools :is(.main,#run){flex:1.5 1 84px}
+/* ぶひんは 1れつ（かたちパズルは 2れつ）。多い ときは よこに すべらせる。上に ひっぱると ばんに おける */
+html.phone.tate #tray:not(:has(.card)){grid-template-columns:none!important;grid-template-rows:78px;grid-auto-flow:column;grid-auto-columns:minmax(74px,1fr);max-height:none;overflow:auto hidden;align-content:start}
+html.phone.tate #tray button{touch-action:pan-x}
+html.phone.tate .tools{flex-wrap:nowrap}
+
+/* ---- よこむき：左に ばんと ぶひん、右に せつめいと ボタン ---- */
+html.phone.yoko main{grid-template:"goal dots open" auto "play play who" auto "play play say" minmax(0,1fr) "play play tools" auto/minmax(0,1fr) auto 186px;padding:5px 8px 7px!important}
+html.phone.yoko #open{justify-self:stretch;width:100%}
+html.phone.yoko #goal{align-self:center;font-size:14px!important;letter-spacing:-.03em}html.phone.yoko #goal small{font-size:12px!important}
+html.phone.yoko #say{align-self:start;align-content:start;max-height:100%;overflow-y:auto;grid-template-columns:minmax(0,1fr)}
+html.phone.yoko #next{grid-column:1;grid-row:auto;margin-top:4px;min-height:42px}
+html.phone.yoko .play{grid-template-columns:minmax(0,1fr) 104px;grid-template-rows:minmax(0,1fr)}
+html.phone.yoko .play:is(.wide,:not(:has(>:nth-child(2)))){grid-template-columns:minmax(0,1fr)}
+html.phone.yoko .tools{display:grid;grid-template-columns:1fr 1fr;align-self:end;padding-bottom:3px}
+html.phone.yoko .tools button{min-height:40px}html.phone.yoko .tools :is(.main,#run){grid-column:1/-1;min-height:46px}
+html.phone.yoko #tray{max-height:none;align-content:start;overflow:hidden auto}html.phone.yoko #tray button{touch-action:pan-y}
+html.phone.yoko .play:not(:has(.case)) #tray:not(:has(.card)){grid-template-columns:minmax(0,1fr);grid-auto-rows:76px}
+
+/* ---- ゲームごと ---- */
+/* かいろブロック */
+html.phone .play:has(.case){align-content:start}
+html.phone .case{padding:7px;border-radius:16px;box-shadow:inset 0 0 0 3px var(--deep)}
+html.phone.tate .play:has(.case){grid-template-rows:auto auto}
+html.phone.tate .play .case{width:min(100%,max(290px,calc((100vh - 305px)*1.4)));justify-self:center}html.phone.tate .case~#tray:not(:has(.card)){grid-template-rows:auto;grid-auto-columns:minmax(66px,100px)}html.phone.tate main:has(.case){--min:290px}
+html.phone .case~#tray button{padding:3px 2px;font-size:13px;border-radius:14px}html.phone .case~#tray svg{width:42px}
+html.phone.yoko .play:has(.case){grid-template-columns:minmax(0,min(100%,calc((100vh - 92px)*1.4))) 1fr}
+html.phone.yoko .case~#tray{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));grid-auto-rows:max-content;height:calc(100vh - 78px)}
+/* ころころ そうち */
+html.phone.tate .play:has(>#board){grid-template-rows:auto minmax(0,1fr);gap:16px;padding:6px 6px 0}
+html.phone.tate .play>#board{width:min(100%,max(290px,calc((100vh - 372px)*1.5625)));justify-self:center}html.phone.tate #board~#tray:not(:has(.card)){grid-template-rows:auto;grid-auto-columns:minmax(66px,1fr)}html.phone.tate main:has(.play>#board){--min:275px}
+html.phone #board~#tray button{padding:2px;border-radius:13px;font-size:12px;line-height:1.2;letter-spacing:-.04em}html.phone #board~#tray svg{width:100%;height:28px}
+html.phone.yoko .play:has(>#board){grid-template-columns:minmax(0,min(100%,calc((100vh - 88px)*1.5625))) minmax(66px,1fr);padding:6px 0 0 6px;gap:14px}
+html.phone.tate .tools:has(#left+#right){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}html.phone.tate .tools:has(#left+#right) #run{grid-column:span 2}
+html.phone.yoko .tools:has(#left+#right){grid-template-columns:repeat(3,minmax(0,1fr))}html.phone.yoko .tools:has(#left+#right) button:not(#run){font-size:12px}
+html.phone.yoko #board~#tray{grid-template-columns:repeat(auto-fill,minmax(62px,1fr))!important;grid-auto-rows:max-content!important;height:calc(100vh - 78px)}
+/* めいれいブロック */
+html.phone.tate main:has(#map){--min:320px}
+html.phone.tate .play:has(#map){grid-template-rows:minmax(110px,1fr) minmax(0,1.9fr)}
+html.phone.yoko .play:has(#map){grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+html.phone #map{min-height:0;border-radius:16px}html.phone .code{min-height:0;border-radius:16px}
+html.phone #prog{flex:1 1 0;min-height:0;padding:6px 8px}html.phone .lane h3{font-size:14px;margin-bottom:2px}html.phone .list{min-height:48px}
+html.phone #pal{flex-wrap:nowrap;gap:4px;padding:5px 6px}html.phone #pal .chip{flex:1 1 0;padding:0;letter-spacing:-.08em;height:46px;font-size:12px}html.phone #pal .chip svg{width:22px;height:22px}
+html.phone .edit{padding:0 6px 5px}html.phone .edit button{min-height:40px;font-size:14px}
+/* もしも ロボット、じどう うんてん */
+html.phone.tate main:has(:is(.rule,.row)~:is(.rule,.row)~:is(.rule,.row)){--min:330px}
+html.phone.tate .play:has(#rules.panel),html.phone.tate .play:has(#set){grid-template-rows:minmax(0,1fr) fit-content(62%)}
+html.phone :is(#rules.panel,#set){max-height:none!important;grid-template-columns:minmax(0,1fr)!important;gap:4px}
+html.phone.yoko .play:has(#rules.panel),html.phone.yoko .play:has(#set){grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+html.phone :is(.rule,.row){padding:3px 5px;font-size:13px}html.phone.yoko :is(.rule,.row){grid-template-columns:66px minmax(0,1fr)}html.phone.yoko .row button.w{font-size:12px;letter-spacing:-.08em}html.phone.yoko .rule button{letter-spacing:-.12em;font-size:12px}
+html.phone :is(.rule,.row) button{min-height:44px}html.phone.yoko .rule>span svg,html.phone.yoko .row>span svg{width:22px;height:22px}
+/* はんこ、まんげきょう、おと */
+html.phone .panel.col{gap:4px}html.phone .pal{gap:4px;flex-wrap:nowrap}html.phone .pal button{flex:1 1 0;min-height:44px;font-size:12px;border-radius:10px;letter-spacing:-.06em}
+html.phone .pal :is(canvas,svg){width:22px;height:22px}html.phone .pal .ink{width:28px;height:28px}
+html.phone .chips{gap:4px}html.phone .chips li{font-size:13px;padding:2px 9px}html.phone .stage i{font-size:12px;right:4px;top:4px;padding:0 7px}
+html.phone.tate main:has(.stage){--min:360px}html.phone.tate .play:has(.stage){grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+/* たてむきは、絵の 右に えらぶ ボタンを ならべる */
+html.phone.tate .panel.col:has(>#tile,>.stage>#tile){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-auto-rows:min-content;align-content:center}
+html.phone.tate .panel.col:has(>#tile,>.stage>#tile)>.stage{grid-column:1;grid-row:1/span 6;align-self:stretch;height:100%}
+html.phone.tate .panel.col:has(>#tile,>.stage>#tile)>:not(.stage){grid-column:2}html.phone.tate .panel.col:has(>#tile,>.stage>#tile)>.pal{flex-wrap:wrap}html.phone.tate .panel.col:has(>#tile,>.stage>#tile)>.pal button{flex:1 0 40px;min-height:40px}
+/* まんげきょうの たてむき：上に まんげきょうと おてほん、下に えらぶ ボタンを 1れつずつ */
+html.phone.tate .play:has(#view){display:grid;grid-template:minmax(0,1fr)/minmax(0,1.7fr) minmax(0,1fr);grid-auto-rows:auto;gap:5px;background:var(--card);border-radius:16px;padding:5px;color:var(--ink)}
+html.phone.tate .play:has(#view)>.panel:first-child{padding:0;box-shadow:none;background:none}html.phone.tate .play:has(.make)>.panel:first-child{grid-column:1/-1}
+html.phone.tate .play:has(#view)>.panel:first-child{grid-area:1/1}html.phone.tate #side #modelbox{grid-area:1/2}html.phone.tate #side{display:contents}html.phone.tate #side>:not(#modelbox){grid-column:1/-1}html.phone.tate #side #modelbox i{top:auto;bottom:0;right:0;left:0;text-align:center;border-radius:8px}
+html.phone.tate #side #inks .ink{width:26px;height:26px}
+html.phone #side.make #rule{flex-direction:row}html.phone #rule{gap:4px}html.phone #rule #mirs{flex:1.6 1 0}html.phone #rule .pal button{flex:1 1 auto;padding:0 2px}html.phone.yoko #rule .pal>b{display:none}
+html.phone.yoko .tools:has(#spin){grid-template-columns:repeat(3,minmax(0,1fr))}html.phone.yoko .tools:has(#spin) button:not(.main){font-size:12px;letter-spacing:-.08em}
+html.phone.yoko #pal .chip{font-size:11px;letter-spacing:-.12em}
+html.phone.yoko .play:has(#tile){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}html.phone.yoko .play:has(#view){grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+/* よこむきは せまいので、えの ある ボタンの もじを はぶく */
+html.phone.yoko .pal{gap:2px}html.phone.yoko .pal button{min-height:40px}html.phone.yoko :is(#shapes,#rules.pal) button{font-size:0}html.phone.yoko .pal .ink{width:24px;height:24px}html.phone .pal>b{font-size:12px;letter-spacing:-.06em}
+html.phone.tate .play:has(#grid){grid-template-rows:minmax(0,1.5fr) minmax(0,1fr)}
+html.phone.yoko .play:has(#grid){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+/* かたちパズル、つみき */
+html.phone.tate #tray:has(small){grid-template-rows:66px 66px!important;grid-auto-columns:minmax(74px,96px)!important;padding:0}
+html.phone.yoko .play:not(.wide):has(#tray.panel .card){grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+html.phone.tate .play:not(.wide):has(.card){grid-template-rows:minmax(0,1fr) 136px}html.phone.tate .play:has(.card) #tray{grid-auto-rows:minmax(0,1fr)}
+html.phone .card{padding:3px;font-size:13px;line-height:1.2}
+html.phone #quiz{bottom:8px;gap:5px}html.phone #quiz p{font-size:14px;line-height:1.2;padding:14px 9px;border-radius:14px}html.phone #quiz button{width:46px;padding:0;height:46px;min-height:46px;font-size:22px}

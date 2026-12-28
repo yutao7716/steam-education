@@ -57,12 +57,19 @@ dialog::backdrop{background:rgba(20,45,70,.65)}
 .app svg{width:100%;border-radius:14px;display:block}.app h3{margin:0;font-size:24px;line-height:1.25;font-weight:900}.app p{margin:4px 0 8px;font-weight:500}
 .app em{font-style:normal;display:inline-block;border-radius:16px;padding:6px 18px;color:#fff;font-weight:800}
 .app.soon{box-shadow:none;background:#f3ead7}.app.soon em{background:#7a705f!important}
-@media(max-width:560px){.app{grid-template-columns:minmax(0,1fr)}.top b{font-size:56px}.top h2{font-size:23px}.top{gap:6px 12px}}
 #play{position:fixed;inset:0;display:none;flex-direction:column;background:var(--ink);z-index:5}
 #play.on{display:flex}#play iframe{border:0;width:100%;flex:1 1 0;min-height:0;display:block}
 .bar{display:flex;align-items:center;gap:14px;padding:4px 12px}.bar button{background:#fff;border-radius:16px;padding:0 18px;min-height:44px}.bar span{color:#fff;font-weight:800;flex:1 1 0}.bar .m{padding:0 14px;flex:none}
 .app i{font-style:normal;font-weight:800;display:inline-block;margin-left:10px;white-space:nowrap}
-@media(max-width:560px){h1{font-size:30px}footer{padding:4px 8px 8px}#who{gap:6px}#who button{padding:0 10px;font-size:14px;white-space:nowrap}.app em{padding:4px 12px;font-size:15px}.app i{font-size:14px;margin-left:8px}.app{grid-template-columns:96px minmax(0,1fr);padding:10px;gap:6px 12px}.app h3{font-size:19px}.app p{font-size:15px;line-height:1.35;margin:2px 0 6px}#apps{padding:12px;gap:10px}.bar{padding:4px 8px;gap:8px}.bar button{padding:0 12px}.bar span{font-size:15px;line-height:1.2}}
+/* iPhone（スマホ）の ならべかた。しるしは kyotsu/hito.js が つける */
+.phone h1{font-size:30px}.phone header p{font-size:15px}.phone #who{gap:6px}.phone footer{padding:4px 8px 8px;gap:8px}.phone #who button,.phone #mute{padding:0 10px;font-size:13px;letter-spacing:-.04em;white-space:nowrap}.phone footer{flex-wrap:nowrap}@media(max-width:385px){.phone #who button,.phone #mute{font-size:12px;padding:0 7px}.phone header p{font-size:14px;letter-spacing:-.04em}}
+.phone main{height:100%}.phone header{flex:none;padding-top:10px}.phone #track{flex:1 1 0;min-height:0;overflow:hidden}.phone #scene{min-width:0;height:100%;max-height:none;overflow:visible}.phone footer{flex:none;min-height:60px;position:relative}
+.phone .app{grid-template-columns:96px minmax(0,1fr);padding:10px;gap:6px 12px;border-radius:18px}.phone .app h3{font-size:18px}.phone .app p{font-size:14px;line-height:1.35;margin:2px 0 6px}.phone .app em{padding:4px 12px;font-size:15px}.phone .app i{font-size:14px;margin-left:8px}
+.phone #apps{padding:12px;gap:10px}.phone .top{gap:4px 12px;padding:10px 14px;position:sticky;top:0;z-index:1}.phone .top b{font-size:48px}.phone .top h2{font-size:22px}.phone .top p{font-size:14px;line-height:1.3}
+.phone .bar{padding:3px 8px;gap:8px}.phone .bar button{padding:0 12px;min-height:42px;font-size:15px}.phone .bar span{font-size:15px;line-height:1.2}
+.yoko header{display:flex;align-items:baseline;justify-content:center;gap:14px;padding:5px 12px 0}.yoko h1{font-size:24px}.yoko header p{font-size:14px;margin:0}.yoko footer{min-height:0;padding:3px 8px 5px}.yoko footer button{min-height:44px}
+.yoko #apps{grid-template-columns:1fr 1fr}.yoko .top b{font-size:36px}
+.yoko #play{flex-direction:row}.yoko #play iframe{width:auto;flex:1 1 0;height:100%}.yoko .bar{flex-direction:column;justify-content:space-between;width:60px;padding:6px 4px}.yoko .bar span{display:none}.yoko .bar button{width:52px;padding:4px 2px;font-size:14px;line-height:1.25;min-height:52px;word-break:keep-all}
 </style>
 <dialog id="car" aria-labelledby="cn"><div class="top" id="ct"><b id="cl"></b><div><h2 id="cn"></h2><p id="cd"></p></div><button id="shut">とじる</button></div><div id="apps"></div></dialog>
 <section id="play" aria-label="アプリ"><div class="bar"><button id="home">えきに もどる</button><span id="pn"></span><button class="m" id="mute2"></button></div></section>
@@ -124,18 +131,22 @@ const CARS=[
 const wheel=(x,y,r)=>`<g transform="translate(${x} ${y})"><g class="wh"><circle r="${r}" fill="${K}"/><circle r="${r*.68}" fill="#c9d3da"/><path d="M0 ${-r*.68}V${r*.68}M${-r*.68} 0H${r*.68}" stroke="${K}" stroke-width="5"/><circle r="${r*.25}" fill="#e2382b"/></g></g>`;
 const cloud=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path class="cloud" d="M0 0a26 26 0 0 1 8-50a40 40 0 0 1 74-8a32 32 0 0 1 46 26a17 17 0 0 1-4 32z" fill="#fff"/></g>`;
 const tree=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-6" y="-20" width="12" height="24" fill="#8a521b"/><circle cy="-46" r="34" fill="#2c8f56"/><path d="M-34 -46a34 34 0 0 1 50 -30a40 40 0 0 0 -30 62a34 34 0 0 1 -20 -32" fill="#57b56c"/></g>`;
-let s=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fb8e6"/><stop offset="1" stop-color="#c8f0ef"/></linearGradient></defs><rect width="1200" height="560" fill="url(#sk)"/>
-<circle cx="1080" cy="86" r="52" fill="#ffe25c"/><circle cx="1080" cy="86" r="72" fill="#ffe25c" opacity=".35"/>${cloud(420,110,1)}${cloud(760,76,.8)}
-<path d="M0 330Q150 210 320 310T680 290T1010 300T1200 270V560H0z" fill="#9bdcae"/><path d="M0 400Q220 290 460 390T900 370T1200 380V560H0z" fill="#6cc684"/>${tree(520,402,.9)}${tree(910,392,1)}${tree(20,420,1.1)}
-<rect y="478" width="1200" height="82" fill="#e9b44c"/><path d="M0 478H1200" stroke="#cf9730" stroke-width="6"/>
-${Array.from({length:31},(_,i)=>`<rect x="${i*40+4}" y="512" width="22" height="18" rx="3" fill="#8a521b"/>`).join('')}<rect y="506" width="1200" height="9" fill="#56657a"/>
+let X0=0,XW=1200;const DAN=310,rail=y=>`<g transform="translate(0 ${y})"><rect x="${X0}" y="478" width="${XW}" height="400" fill="#e9b44c"/><path d="M${X0} 478h${XW}" stroke="#cf9730" stroke-width="6"/>${Array.from({length:XW/40|0},(_,i)=>`<rect x="${i*40+X0+4}" y="512" width="22" height="18" rx="3" fill="#8a521b"/>`).join('')}<rect x="${X0}" y="506" width="${XW}" height="9" fill="#56657a"/></g>`;
+/* スマホの たてむきは、きかんしゃと くるまを 2だんに ならべて、よこに うごかさなくても ぜんぶ 見えるように する */
+function scene(){const h=document.documentElement.classList,tate=h.contains('tate');[X0,XW]=h.contains('phone')?[-1200,3600]:[0,1200];
+let s=`<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fb8e6"/><stop offset="1" stop-color="#c8f0ef"/></linearGradient></defs><rect x="${X0}" width="${XW}" height="560" fill="url(#sk)"/>
+<circle cx="1080" cy="86" r="52" fill="#ffe25c"/><circle cx="1080" cy="86" r="72" fill="#ffe25c" opacity=".35"/>${h.contains('yoko')?'':cloud(420,110,1)+cloud(760,76,.8)}
+${X0?`<rect x="${X0}" y="380" width="${XW}" height="180" fill="#6cc684"/>`:''}<path d="M0 330Q150 210 320 310T680 290T1010 300T1200 270V560H0z" fill="#9bdcae"/><path d="M0 400Q220 290 460 390T900 370T1200 380V560H0z" fill="#6cc684"/>${tree(520,402,.9)}${tree(910,392,1)}${tree(20,420,1.1)}
+${rail(0)}${tate?`<rect x="${X0}" y="560" width="${XW}" height="240" fill="#6cc684"/>${tree(20,640,.8)}${tree(610,650,.9)}${rail(DAN)}`:''}
 ${[0,1.3,2.6].map(d=>`<g transform="translate(88 196)"><path class="puff" style="animation-delay:${d}s" d="M-30 14a20 20 0 0 1 4-38a28 28 0 0 1 52-2a21 21 0 0 1 4 40z" fill="#fff"/></g>`).join('')}
 <g id="loco" style="cursor:pointer"><path d="M20 482L4 508H66V470z" fill="#b22318"/><rect x="40" y="318" width="142" height="118" rx="46" fill="${K}"/><rect x="40" y="330" width="142" height="16" rx="8" fill="#4b618b"/><path d="M68 322V250H108V322z" fill="${K}"/><path d="M56 238H120L110 262H66z" fill="#e2382b"/><path d="M134 318a20 20 0 0 1 40 0z" fill="#ffc62b"/><rect x="154" y="272" width="86" height="168" rx="8" fill="#e2382b"/><path d="M142 252H252V276H142z" fill="${K}"/><rect x="172" y="294" width="50" height="50" rx="8" fill="#c8f0ef"/><path d="M172 334L212 294h10v8L182 344h-10z" fill="#fff" opacity=".7"/><rect x="30" y="434" width="214" height="28" rx="8" fill="#b22318"/><circle cx="48" cy="376" r="23" fill="#ffe25c" stroke="#fff" stroke-width="5"/><path d="M80 384a10 10 0 0 1 20 0M112 384a10 10 0 0 1 20 0M88 402q18 18 36 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>${wheel(76,476,30)}${wheel(142,476,30)}${wheel(212,468,38)}</g>`;
-CARS.forEach(([l,n,,c,dk,,art],i)=>{const x=264+i*187;s+=`<path d="M${x-22} 456H${x+4}" stroke="${K}" stroke-width="9"/>
+CARS.forEach(([l,n,,c,dk,,art],i)=>{const low=tate&&i>1,x=low?48+(i-2)*187:264+i*187;s+=`<g transform="translate(0 ${low?DAN:0})"><path d="M${x-22} 456H${x+4}" stroke="${K}" stroke-width="9"/>
 <g class="car" data-c="${i}" role="button" tabindex="0" aria-label="${l} ${n}"><g><rect x="${x}" y="200" width="170" height="306" fill="transparent"/><g transform="translate(${x+85} 326)"><g class="bob" style="animation-delay:${-i*.45}s">${art}</g></g>
 <path class="edge" d="M${x} 322H${x+170}V440a16 16 0 0 1-16 16H${x+16}a16 16 0 0 1-16-16z" fill="${c}"/><path d="M${x} 440v-16H${x+170}v16a16 16 0 0 1-16 16H${x+16}a16 16 0 0 1-16-16z" fill="${dk}"/><rect x="${x-7}" y="314" width="184" height="16" rx="8" fill="#ffc62b"/>
-<text x="${x+85}" y="414" text-anchor="middle" font-size="92" font-weight="900" fill="#fff">${l}</text><text x="${x+85}" y="448" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">${n}</text>${wheel(x+38,480,26)}${wheel(x+132,480,26)}</g></g>`});
-$('scene').innerHTML=s;
+<text x="${x+85}" y="414" text-anchor="middle" font-size="92" font-weight="900" fill="#fff">${l}</text><text x="${x+85}" y="448" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">${n}</text>${wheel(x+38,480,26)}${wheel(x+132,480,26)}</g></g></g>`});
+$('scene').setAttribute('viewBox',tate?'0 150 640 710':h.contains('yoko')?'0 170 1200 390':'0 0 1200 560');$('scene').innerHTML=s}
+scene();
+{const was=()=>document.documentElement.className.replace('wait','').trim();let w=was();addEventListener('resize',()=>{if(was()!=w){w=was();scene()}})}
 
 const badge=(a,p)=>{const q=get(a.key)?.players?.[p];return q?Array.from({length:a.n},(_,r)=>Array.from({length:a.per},(_,k)=>r*a.per+k).every(i=>q.done?.includes(i))).filter(Boolean).length:0};
 const played=Object.values(APPS).filter(a=>a.src);
