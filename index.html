@@ -35,7 +35,7 @@ header p{margin:6px 0 0;font-weight:800;font-size:clamp(17px,2.1vw,22px)}
 .bob{animation:bob 2.2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-7px)}}
 .cloud{animation:cl 40s linear infinite alternate}@keyframes cl{to{transform:translateX(70px)}}
 footer{flex:1 0 18px;background:var(--ground);display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:8px 14px;padding:4px 16px 8px;margin-top:-1px}
-#who{display:flex;gap:10px}#who button,#mute{border-radius:24px;padding:0 18px;background:#fff6dd}#who button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:0 0 0 4px #fff}
+#who,.sub{display:flex;gap:10px}#who button,.sub button{border-radius:24px;padding:0 18px;background:#fff6dd}#who button[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:0 0 0 4px #fff}
 /* 高さの 小さい 画面でも 1画面に おさめる */
 @media (max-height:760px){header{padding-top:8px}h1{font-size:clamp(30px,6.5vh,52px)}header p{font-size:17px;margin-top:2px}#scene{max-height:calc(100vh - 170px)}}
 </style>
@@ -44,7 +44,7 @@ footer{flex:1 0 18px;background:var(--ground);display:flex;flex-wrap:wrap;align-
 <main>
 <header><h1>スチームとっきゅう</h1><p>どの くるまに のる？ すきな もじを タッチしてね</p></header>
 <div id="track"><svg id="scene" viewBox="0 0 1200 560" role="group" aria-label="5つの くるまを ひく きかんしゃ"></svg></div>
-<footer><div id="who" role="group" aria-label="あそぶ ひと"></div><button id="mute"></button></footer>
+<footer><div id="who" role="group" aria-label="あそぶ ひと"></div><div class="sub"><button id="kiroku">きろく</button><button id="mute"></button></div></footer>
 </main>
 <style>
 dialog{border:0;padding:0;margin:auto;width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px);border-radius:28px;background:var(--card);color:var(--ink);overflow:auto}
@@ -62,7 +62,7 @@ dialog::backdrop{background:rgba(20,45,70,.65)}
 .bar{display:flex;align-items:center;gap:14px;padding:4px 12px}.bar button{background:#fff;border-radius:16px;padding:0 18px;min-height:44px}.bar span{color:#fff;font-weight:800;flex:1 1 0}.bar .m{padding:0 14px;flex:none}
 .app i{font-style:normal;font-weight:800;display:inline-block;margin-left:10px;white-space:nowrap}
 /* iPhone（スマホ）の ならべかた。しるしは kyotsu/hito.js が つける */
-.phone h1{font-size:30px}.phone header p{font-size:15px}.phone #who{gap:6px}.phone footer{padding:4px 8px 8px;gap:8px}.phone #who button,.phone #mute{padding:0 10px;font-size:13px;letter-spacing:-.04em;white-space:nowrap}.phone footer{flex-wrap:nowrap}@media(max-width:385px){.phone #who button,.phone #mute{font-size:12px;padding:0 7px}.phone header p{font-size:14px;letter-spacing:-.04em}}
+.phone h1{font-size:30px}.phone header p{font-size:15px}.phone #who,.phone .sub{gap:6px}.phone footer{padding:4px 8px 8px;gap:8px}.phone #who button,.phone .sub button{padding:0 10px;font-size:13px;letter-spacing:-.04em;white-space:nowrap}.yoko footer{flex-wrap:nowrap}@media(max-width:385px){.phone #who button,.phone .sub button{font-size:12px;padding:0 7px}.phone header p{font-size:14px;letter-spacing:-.04em}}
 .phone main{height:100%}.phone header{flex:none;padding-top:10px}.phone #track{flex:1 1 0;min-height:0;overflow:hidden}.phone #scene{min-width:0;height:100%;max-height:none;overflow:visible}.phone footer{flex:none;min-height:60px;position:relative}
 .phone .app{grid-template-columns:96px minmax(0,1fr);padding:10px;gap:6px 12px;border-radius:18px}.phone .app h3{font-size:18px}.phone .app p{font-size:14px;line-height:1.35;margin:2px 0 6px}.phone .app em{padding:4px 12px;font-size:15px}.phone .app i{font-size:14px;margin-left:8px}
 .phone #apps{padding:12px;gap:10px}.phone .top{gap:4px 12px;padding:10px 14px;position:sticky;top:0;z-index:1}.phone .top b{font-size:48px}.phone .top h2{font-size:22px}.phone .top p{font-size:14px;line-height:1.3}
@@ -75,6 +75,7 @@ dialog::backdrop{background:rgba(20,45,70,.65)}
 <section id="play" aria-label="アプリ"><div class="bar"><button id="home">えきに もどる</button><span id="pn"></span><button class="m" id="mute2"></button></div></section>
 <script src="kyotsu/lock.js"></script>
 <script src="kyotsu/hito.js"></script>
+<script src="kyotsu/rireki.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),K='#22304a';
@@ -165,6 +166,7 @@ function route(){const k=location.hash.slice(1),a=APPS[k],f=$('play').querySelec
  else{f?.remove();$('play').classList.remove('on');badges()}}
 $('who').onclick=e=>{const b=e.target.closest('button');if(b){Hito.p=+b.dataset.p;badges()}};
 $('mute').onclick=$('mute2').onclick=()=>{Hito.mute=!Hito.mute;badges();toot()};
+$('kiroku').onclick=()=>Rireki(APPS,CARS);
 $('home').onclick=()=>{location.hash='eki'};badges();
 /* あいことばが とおるまでは、入り口を 見せず、ゲームも ひらかない */
 if(!SteamLock.known())document.documentElement.classList.add('wait');
